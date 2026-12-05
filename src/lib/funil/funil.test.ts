@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { candidatosReativacao, diasEntre, followupsDeHoje, orcamentosVencidos } from './cadencia';
 import { PRESSAO, ROTULO_OBJECAO, gerarMensagem, temPressao, textoPadrao, validarReescrita, type Objecao } from './mensagens';
+import { calcularMetricas, gerarCsv } from './metricas';
 import type { Cadencia, Consulta, Contato, Orcamento, Paciente, Tom } from '../tipos';
 import type { Estagio } from './cadencia';
 
@@ -155,5 +156,35 @@ describe('mensagens', () => {
     expect(validarReescrita(orig, orig + ' Desconto de 30% só esta semana.').ok).toBe(false);
     expect(validarReescrita(orig, orig.replace(/parar/g, 'sair')).ok).toBe(false);
     expect(validarReescrita(orig, orig + ' Não perca!').ok).toBe(false);
+  });
+});
+
+describe('painel', () => {
+  it('calcula taxa de aceite, valores e tempo até aceitar', () => {
+    const os = [
+      orc('o1', 'a', 10, { etapa: 'aceito', aceitoEm: AGORA - 6 * DIA }),
+      orc('o2', 'b', 5, { etapa: 'enviado' }),
+      orc('o3', 'c', 8, { etapa: 'recusado', motivoRecusa: 'preco', atualizadoEm: AGORA - 2 * DIA }),
+      orc('o4', 'd', 400, { etapa: 'aceito', aceitoEm: AGORA - 390 * DIA }), // fora do período
+    ];
+    const m = calcularMetricas(os, [contato('a', AGORA - 8 * DIA, { orcamentoId: 'o1', dia: 1 })], AGORA - 30 * DIA, AGORA);
+    expect(m.enviados).toBe(3);
+    expect(m.aceitos).toBe(1);
+    expect(m.taxaAceite).toBeCloseTo(1 / 3);
+    expect(m.valorAceito).toBe(20000);
+    expect(m.valorEmAberto).toBe(20000);
+    expect(m.diasAteAceitar).toBe(4);
+    expect(m.aceitosComFollowup).toBe(1);
+    expect(m.motivos).toEqual([{ motivo: 'preco', rotulo: 'Preço', quantidade: 1 }]);
+    expect(m.porMes).toHaveLength(6);
+  });
+
+  it('gera CSV em português e protege contra fórmulas', () => {
+    const csv = gerarCsv([orc('o1', 'a', 1)], [pac('a', { nome: '=HYPERLINK("x")' })]);
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    const [cab, linha] = csv.slice(1).split('\r\n');
+    expect(cab.split(';')).toHaveLength(8);
+    expect(linha).toContain('200,00');
+    expect(linha.startsWith('"\'=HYPERLINK(""x"")"')).toBe(true);
   });
 });

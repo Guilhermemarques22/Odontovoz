@@ -1,5 +1,5 @@
 import { tabelaInicial } from '../catalogo';
-import { config, consultas, orcamentos, pacientes, clinicaPadrao } from '../db/repositorio';
+import { config, consultas, contatos, orcamentos, pacientes, clinicaPadrao } from '../db/repositorio';
 import { itensDoPlano, pagamentoPadrao } from '../orcamento/calculo';
 import { montarOdontograma } from '../odontograma';
 import { parsearTranscricao } from '../parser/parser';
@@ -26,33 +26,35 @@ interface Caso {
   diasAtras: number;
   motivo?: MotivoRecusa;
   descontoPct?: number;
+  /** passos de acompanhamento já feitos (Modelo 2); sem isto, nenhum contato registrado */
+  followups?: number[];
 }
 
 const CASOS: Caso[] = [
   {
     nome: 'Mariana Costa Albuquerque', whatsapp: '11981112233', nascimento: '1988-05-14',
     transcricao: 'Paciente veio com dor ao mastigar do lado esquerdo. Nega alergia. O 36 tem cárie profunda na oclusal e distal, indicar canal no 36 e depois coroa. O 25 com cárie mesial, vamos fazer resina no 25. Profilaxia.',
-    etapa: 'enviado', diasAtras: 3,
+    etapa: 'enviado', diasAtras: 3, followups: [1],
   },
   {
     nome: 'Rafael Nunes', whatsapp: '11982223344', nascimento: '1975-11-02',
     transcricao: 'Queixa de dente quebrado. O 46 está fraturado, já tem canal. Precisa de pino e coroa no 46. O 18 e o 28 estão ausentes. Muito tártaro, vamos fazer raspagem.',
-    etapa: 'conversa', diasAtras: 6,
+    etapa: 'conversa', diasAtras: 7, followups: [1, 3],
   },
   {
     nome: 'Lucas Pereira (Luquinhas)', whatsapp: '11983334455', nascimento: '2019-03-20', responsavel: 'Patrícia Pereira (mãe)',
     transcricao: 'Criança de seis anos, veio para revisão. O 55 e o 65 têm cárie na oclusal, vamos fazer ionômero no 55 e no 65. O 84 está com cárie grande, pulpotomia no 84. Aplicação de flúor.',
-    etapa: 'aceito', diasAtras: 10,
+    etapa: 'aceito', diasAtras: 10, followups: [1],
   },
   {
     nome: 'Beatriz Fontes', whatsapp: '11984445566', nascimento: '1995-08-30',
     transcricao: 'Paciente quer melhorar o sorriso. Vamos fazer clareamento caseiro e depois lente de contato no 11 e no 21.',
-    etapa: 'recusado', diasAtras: 20, motivo: 'preco',
+    etapa: 'recusado', diasAtras: 70, motivo: 'preco', followups: [1, 3],
   },
   {
     nome: 'Antônio Ribeiro', whatsapp: '11985556677', nascimento: '1962-01-11',
     transcricao: 'Paciente hipertenso, toma losartana. O 36 está ausente, indico implante no 36 e coroa sobre implante. O 47 com restauração antiga de amálgama, trocar a restauração do 47.',
-    etapa: 'tratamento', diasAtras: 25,
+    etapa: 'tratamento', diasAtras: 200,
   },
   {
     nome: 'Mariana Costa Albuquerque', whatsapp: '11981112233', nascimento: '1988-05-14',
@@ -62,7 +64,12 @@ const CASOS: Caso[] = [
   {
     nome: 'Rafael Nunes', whatsapp: '11982223344', nascimento: '1975-11-02',
     transcricao: 'O 38 está incluso, extração indicada.',
-    etapa: 'expirado', diasAtras: 75, motivo: 'vai_pensar',
+    etapa: 'expirado', diasAtras: 75,
+  },
+  {
+    nome: 'Antônio Ribeiro', whatsapp: '11985556677', nascimento: '1962-01-11',
+    transcricao: 'Paciente quer dentes mais claros. Clareamento no consultório.',
+    etapa: 'expirado', diasAtras: 120,
   },
 ];
 
@@ -110,5 +117,12 @@ export async function carregarDemonstracao() {
       observacoes: '', historico: hist, motivoRecusa: caso.motivo,
     };
     await orcamentos.salvar(o);
+    if (caso.followups) {
+      await contatos.salvar({ id: crypto.randomUUID(), pacienteId: pac.id, orcamentoId: o.id, tipo: 'envio', quando: data + 3600_000, feito: data + 3600_000 });
+      for (const d of caso.followups) {
+        const em = data + d * dia + 2 * 3600_000;
+        await contatos.salvar({ id: crypto.randomUUID(), pacienteId: pac.id, orcamentoId: o.id, tipo: 'followup', dia: d, quando: em, feito: em });
+      }
+    }
   }
 }

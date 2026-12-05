@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CalendarCheck, Clock, HelpCircle, ShieldCheck, X } from 'lucide-react';
+import { CalendarCheck, Clock, HelpCircle, ImageIcon, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { POR_QUE_AGORA } from '@/lib/porQueAgora';
 import { decodificar, totaisPublicos, type DadosPublicos } from '@/lib/orcamento/link';
 import { CATALOGO_POR_ID } from '@/lib/catalogo';
 import { formatarData, formatarReais } from '@/lib/orcamento/calculo';
@@ -119,7 +120,11 @@ export function PaginaPublica() {
             </p>
           )}
           <p className="text-3xl font-bold text-petroleo-900">{formatarReais(t.total)}</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {(() => {
+            const opcoes = [d.pg.a && d.pg.ad > 0, d.pg.c && t.parcelas > 1].filter(Boolean).length;
+            return opcoes === 2 ? <p className="mt-4 text-sm font-semibold">Compare as formas de pagar:</p> : null;
+          })()}
+          <div className="mt-2 grid grid-cols-2 gap-3">
             {d.pg.a && d.pg.ad > 0 && (
               <div className="rounded-2xl bg-petroleo-50 p-4">
                 <p className="text-sm text-suave">À vista{d.pg.x ? ' ou Pix' : ''}</p>
@@ -143,6 +148,50 @@ export function PaginaPublica() {
             <Clock className="size-4" /> Válido até {formatarData(d.ate)}.
           </p>
         </section>
+
+        {d.pq && (() => {
+          const frases = [...new Set(d.i.map((i) => CATALOGO_POR_ID[i.k]?.categoria).filter((c): c is string => !!c && !!POR_QUE_AGORA[c]))].slice(0, 4);
+          return frases.length ? (
+            <section className="rounded-3xl border border-linha bg-white p-5 shadow-sm" aria-labelledby="pq">
+              <h2 id="pq" className="mb-3 flex items-center gap-2 text-lg font-semibold">
+                <Sparkles className="size-5 text-petroleo-600" /> Por que fazer agora
+              </h2>
+              <ul className="flex flex-col gap-2.5">
+                {frases.map((c) => (
+                  <li key={c} className="leading-relaxed">
+                    {POR_QUE_AGORA[c]}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-suave">Informação geral. O dentista explica o que vale para o seu caso, e a decisão é sempre sua, no seu tempo.</p>
+            </section>
+          ) : null;
+        })()}
+
+        {d.ft && (
+          <p className="flex items-start gap-2 rounded-2xl border border-linha bg-white p-4 text-sm leading-relaxed">
+            <ImageIcon className="size-5 shrink-0 text-petroleo-600" /> A simulação do seu sorriso foi enviada à parte, pelo WhatsApp. Ela é só uma ilustração e não representa garantia de resultado.
+          </p>
+        )}
+
+        {d.fq && d.fq.length > 0 && (
+          <section className="rounded-3xl border border-linha bg-white p-5 shadow-sm" aria-labelledby="faq">
+            <h2 id="faq" className="mb-2 text-lg font-semibold">Perguntas frequentes</h2>
+            <div className="divide-y divide-linha">
+              {d.fq.map((f, k) => (
+                <details key={k} className="group py-1">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 font-medium">
+                    {f.p}
+                    <span className="text-petroleo-600 transition group-open:rotate-45" aria-hidden>
+                      +
+                    </span>
+                  </summary>
+                  <p className="pb-3 leading-relaxed text-suave">{f.r}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
 
         <p className="flex items-start gap-2 px-2 text-xs leading-relaxed text-suave">
           <ShieldCheck className="size-4 shrink-0" /> Este orçamento foi preparado por {d.c.n} e está sujeito a reavaliação na consulta. Esta página não guarda nenhum dado seu.

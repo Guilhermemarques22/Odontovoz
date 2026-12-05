@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Mic, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Mic, Pencil, Smile, Trash2 } from 'lucide-react';
 import { Aviso, Botao, Cabecalho, Cartao, Etiqueta, Modal, Vazio } from '@/components/ui';
 import { FormPaciente } from '@/components/FormPaciente';
 import { useCarregar } from '@/hooks/useCarregar';
-import { consultas, orcamentos, pacientes } from '@/lib/db/repositorio';
+import { consultas, contatos, fotos, orcamentos, pacientes } from '@/lib/db/repositorio';
 import { idade } from '@/lib/parser/dentes';
 import { calcularTotais, formatarData, formatarReais } from '@/lib/orcamento/calculo';
 import { COR_ETAPA, ROTULO_ETAPA } from '@/lib/rotulos';
@@ -53,6 +53,9 @@ export function PacienteDetalhe() {
       )}
       <Botao tamanho="lg" onClick={() => nav(`/consulta/nova?paciente=${p.id}`)}>
         <Mic className="size-5" /> Nova consulta com {p.nome.split(' ')[0]}
+      </Botao>
+      <Botao variante="secundario" onClick={() => nav(`/sorriso/${p.id}`)}>
+        <Smile className="size-5" /> Prévia do clareamento
       </Botao>
 
       <section>
@@ -110,6 +113,8 @@ export function PacienteDetalhe() {
               onClick={async () => {
                 for (const c of dados.cs) await consultas.excluir(c.id);
                 for (const o of dados.os) await orcamentos.excluir(o.id);
+                for (const c of await contatos.onde('pacienteId', p.id)) await contatos.excluir(c.id);
+                for (const f of await fotos.onde('pacienteId', p.id)) await fotos.excluir(f.id);
                 await pacientes.excluir(p.id);
                 nav('/pacientes');
               }}
@@ -119,7 +124,7 @@ export function PacienteDetalhe() {
           </>
         }
       >
-        <p>Isso apaga o cadastro, as consultas, os prontuários e os orçamentos de {p.nome} deste aparelho. Use quando o paciente pedir a exclusão dos dados (direito previsto na LGPD).</p>
+        <p>Isso apaga o cadastro, as consultas, os prontuários, os orçamentos, o histórico de mensagens e as simulações do sorriso de {p.nome} deste aparelho. Use quando o paciente pedir a exclusão dos dados (direito previsto na LGPD).</p>
         <Aviso tipo="incerto" className="mt-3">
           Atenção: as normas do CFO exigem guardar o prontuário por um tempo mínimo. Se precisar manter o histórico clínico, faça um backup antes de excluir.
         </Aviso>

@@ -2,7 +2,7 @@ import LZString from 'lz-string';
 import { z } from 'zod';
 import { ehFDIValido } from '../parser/dentes';
 import { CATALOGO_POR_ID } from '../catalogo';
-import type { Clinica, Orcamento, Paciente, ProcedimentoPreco } from '../tipos';
+import type { Clinica, Orcamento, PaginaPaciente, Paciente, ProcedimentoPreco } from '../tipos';
 import { calcularTotais, validadeAte } from './calculo';
 
 /**
@@ -47,6 +47,10 @@ export const EsquemaPublico = z.object({
   em: z.number().int(), // emitido em
   ate: z.number().int(), // válido até
   ms: z.string().max(400).optional(), // observação para o paciente
+  // v2 (Modelo 2): tudo opcional, para links antigos continuarem abrindo
+  pq: z.boolean().optional(), // mostrar "Por que fazer agora"
+  fq: z.array(z.object({ p: z.string().max(120), r: z.string().max(400) })).max(8).optional(), // perguntas frequentes
+  ft: z.boolean().optional(), // uma simulação do sorriso foi enviada à parte (a foto NÃO vai no link)
 });
 export type DadosPublicos = z.infer<typeof EsquemaPublico>;
 
@@ -54,7 +58,14 @@ export function primeiroNome(nome: string): string {
   return nome.trim().split(/\s+/)[0] ?? '';
 }
 
-export function montarDadosPublicos(o: Orcamento, pac: Paciente, cli: Clinica, precos: ProcedimentoPreco[]): DadosPublicos {
+export function montarDadosPublicos(
+  o: Orcamento,
+  pac: Paciente,
+  cli: Clinica,
+  precos: ProcedimentoPreco[],
+  pagina?: PaginaPaciente,
+  extras: { fotoEnviada?: boolean } = {},
+): DadosPublicos {
   const porId = new Map(precos.map((p) => [p.id, p]));
   return {
     v: 1,
@@ -79,6 +90,9 @@ export function montarDadosPublicos(o: Orcamento, pac: Paciente, cli: Clinica, p
     },
     em: o.enviadoEm ?? o.criadoEm,
     ate: validadeAte(o),
+    pq: pagina?.porQueAgora || undefined,
+    fq: pagina?.faq.length ? pagina.faq.filter((f) => f.p.trim() && f.r.trim()).slice(0, 8).map((f) => ({ p: f.p.trim().slice(0, 120), r: f.r.trim().slice(0, 400) })) : undefined,
+    ft: extras.fotoEnviada || undefined,
   };
 }
 

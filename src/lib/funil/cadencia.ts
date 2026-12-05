@@ -83,7 +83,7 @@ export function followupsDeHoje(
     if (!devidos.length) continue;
     const dia = devidos[devidos.length - 1];
 
-    const vencido = o.etapa === 'expirado' || agora > validadeAte(o);
+    const vencido = o.etapa === 'expirado' || (o.etapa !== 'recusado' && agora > validadeAte(o));
     const estagio: Estagio = o.etapa === 'recusado' ? 'reativacao' : vencido && dia >= 7 ? 'expirado' : (`d${dia}` as Estagio);
     const pend: Pendencia = {
       orcamento: o,
@@ -134,14 +134,15 @@ export function candidatosReativacao(
       .filter((o) => (o.etapa === 'recusado' && o.motivoRecusa !== 'outro_dentista') || o.etapa === 'expirado')
       .filter((o) => diasEntre(o.atualizadoEm, agora) >= 60)
       .sort((a, b) => b.atualizadoEm - a.atualizadoEm);
-    const base = ultimoContato || p.criadoEm;
     if (parados.length) {
-      r.push({ paciente: p, motivo: 'orcamento_parado', orcamento: parados[0], diasSemContato: diasEntre(Math.max(base, parados[0].atualizadoEm), agora), valor: calcularTotais(parados[0]).total });
+      // sem contato desde a última mensagem; se nunca houve, desde que o orçamento parou
+      const desde = ultimoContato || parados[0].atualizadoEm;
+      r.push({ paciente: p, motivo: 'orcamento_parado', orcamento: parados[0], diasSemContato: diasEntre(desde, agora), valor: calcularTotais(parados[0]).total });
       continue;
     }
     const ultimaConsulta = Math.max(0, ...consultas.filter((c) => c.pacienteId === p.id).map((c) => c.data));
     if (ultimaConsulta && diasEntre(ultimaConsulta, agora) >= 180 && !dele.some((o) => o.etapa === 'tratamento' && diasEntre(o.atualizadoEm, agora) < 180)) {
-      r.push({ paciente: p, motivo: 'revisao', diasSemContato: diasEntre(Math.max(base, ultimaConsulta), agora), valor: 0 });
+      r.push({ paciente: p, motivo: 'revisao', diasSemContato: diasEntre(Math.max(ultimoContato, ultimaConsulta), agora), valor: 0 });
     }
   }
   return r.sort((a, b) => b.valor - a.valor || b.diasSemContato - a.diasSemContato);

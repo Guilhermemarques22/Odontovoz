@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Copy, ExternalLink, FileDown, MessageCircle, Plus, Send, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Copy, ExternalLink, FileDown, MessageCircle, Plus, Send, Smile, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { AreaTexto, Aviso, Botao, Cabecalho, Cartao, Entrada, Etiqueta, Modal, Selecao, Vazio, cn } from '@/components/ui';
 import { ModalMotivoRecusa } from '@/components/MotivoRecusa';
+import { ModalMensagem } from '@/components/ModalMensagem';
+import { registrarContato } from '@/lib/funil/acoes';
 import { useCarregar } from '@/hooks/useCarregar';
 import { config, orcamentos, pacientes } from '@/lib/db/repositorio';
 import { calcularTotais, descreverDente, formatarData, formatarReais, lerReais, validadeAte } from '@/lib/orcamento/calculo';
@@ -12,18 +14,19 @@ import { mudarEtapa } from '@/lib/funil/etapas';
 import { COR_ETAPA, ROTULO_ETAPA, ROTULO_MOTIVO } from '@/lib/rotulos';
 import { CATALOGO_POR_ID } from '@/lib/catalogo';
 import { baixarArquivo } from '@/lib/backup';
-import type { Clinica, ItemOrcamento, Orcamento, Paciente, ProcedimentoPreco } from '@/lib/tipos';
+import type { Clinica, ItemOrcamento, Orcamento, PaginaPaciente, Paciente, ProcedimentoPreco } from '@/lib/tipos';
 
 export function OrcamentoPagina() {
   const { id = '' } = useParams();
   const nav = useNavigate();
   const { dados, carregando } = useCarregar(async () => {
     const o = await orcamentos.obter(id);
-    return { o, p: o ? await pacientes.obter(o.pacienteId) : undefined, cli: await config.clinica(), precos: await config.precos() };
+    return { o, p: o ? await pacientes.obter(o.pacienteId) : undefined, cli: await config.clinica(), precos: await config.precos(), pagina: await config.paginaPaciente() };
   }, [id]);
   const [o, setO] = useState<Orcamento>();
   const [enviar, setEnviar] = useState(false);
   const [recusar, setRecusar] = useState(false);
+  const [mensagem, setMensagem] = useState(false);
   const [adicionar, setAdicionar] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -96,6 +99,14 @@ export function OrcamentoPagina() {
               Iniciou o tratamento →
             </Botao>
           )}
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-linha pt-3">
+            <Botao variante="secundario" tamanho="sm" onClick={() => setMensagem(true)}>
+              <MessageCircle className="size-4" /> Escrever mensagem
+            </Botao>
+            <Botao variante="secundario" tamanho="sm" onClick={() => nav(`/sorriso/${p.id}?orcamento=${o.id}`)}>
+              <Smile className="size-4" /> Simular clareamento
+            </Botao>
+          </div>
           {o.motivoRecusa && <p className="mt-2 text-sm text-suave">Motivo da recusa: {ROTULO_MOTIVO[o.motivoRecusa]}{o.motivoRecusaTexto ? ` — ${o.motivoRecusaTexto}` : ''}</p>}
         </Cartao>
       )}
@@ -178,7 +189,20 @@ export function OrcamentoPagina() {
         </Botao>
       </div>
 
-      {enviar && <ModalEnviar o={o} aoFechar={() => setEnviar(false)} aoEnviado={() => o.etapa === 'rascunho' && etapa('enviado')} precos={dados.precos} p={p} cli={cli} />}
+      {enviar && <ModalEnviar o={o} pagina={dados.pagina} aoFechar={() => setEnviar(false)} aoEnviado={() => {
+            void registrarContato({ pacienteId: p.id, orcamentoId: o.id, tipo: 'envio', feito: Date.now() });
+            if (o.etapa === 'rascunho') etapa('enviado');
+          }} precos={dados.precos} p={p} cli={cli} />}
+      {mensagem && (
+        <ModalMensagem
+          paciente={p}
+          orcamento={o}
+          tipo="followup"
+          estagio={o.etapa === 'aceito' || o.etapa === 'tratamento' ? 'aceito' : o.etapa === 'expirado' ? 'expirado' : o.etapa === 'recusado' ? 'reativacao' : 'd3'}
+          objecaoInicial={o.motivoRecusa && o.motivoRecusa !== 'outro' ? o.motivoRecusa : undefined}
+          aoFechar={() => setMensagem(false)}
+        />
+      )}
       <ModalMotivoRecusa
         aberto={recusar}
         aoFechar={() => setRecusar(false)}
@@ -212,8 +236,8 @@ export function OrcamentoPagina() {
   );
 }
 
-function ModalEnviar({ o, p: pac, cli, precos, aoFechar, aoEnviado }: { o: Orcamento; p: Paciente; cli: Clinica; precos: ProcedimentoPreco[]; aoFechar: () => void; aoEnviado: () => void }) {
-  const dadosPub = montarDadosPublicos({ ...o, enviadoEm: o.enviadoEm ?? Date.now() }, pac, cli, precos);
+function ModalEnviar({ o, p: pac, cli, precos, pagina, aoFechar, aoEnviado }: { o: Orcamento; p: Paciente; cli: Clinica; precos: ProcedimentoPreco[]; pagina: PaginaPaciente; aoFechar: () => void; aoEnviado: () => void }) {
+  const dadosPub = montarDadosPublicos({ ...o, enviadoEm: o.enviadoEm ?? Date.now() }, pac, cli, precos, pagina, { fotoEnviada: o.incluirFoto });
   const link = urlPublica(dadosPub);
   const t = calcularTotais(o);
   const principal = o.itens[0] ? (CATALOGO_POR_ID[o.itens[0].procedimento]?.nomeSimples ?? o.itens[0].nome).toLowerCase() : 'tratamento';

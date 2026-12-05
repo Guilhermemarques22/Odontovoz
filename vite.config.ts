@@ -59,7 +59,15 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: { cacheName: 'odontovoz-motores', expiration: { maxEntries: 20 } },
           },
+          {
+            // modelo do leitor de rosto (prévia do sorriso): guardado na primeira vez que é usado
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/modelos\/.+\.task$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'odontovoz-modelos', expiration: { maxEntries: 5 } },
+          },
         ],
+        // clique no aviso de "pacientes para acompanhar" abre o app na tela Hoje
+        importScripts: ['sw-avisos.js'],
       },
     }),
   ],
