@@ -93,7 +93,7 @@ npm run build      # gera o site estático na pasta dist/
 - **Leitor de fala:** entende o jeito mais comum de ditar ("o 36 tem cárie na oclusal, vamos fazer resina"). Frases ambíguas saem marcadas como incertas para o dentista conferir. Ele não deduz procedimentos que não foram falados.
 - **Avisos (notificações):** sem servidor não existe aviso "agendado". O app avisa quando é aberto (ou volta para a tela) e há pacientes para acompanhar, e mostra o número no ícone quando o celular permite. No iPhone, só funciona com o app instalado na tela inicial.
 - **Funil:** o app não sabe sozinho se o paciente leu, respondeu ou pagou. As etapas e os números do painel dependem do dentista tocar em "Respondeu", "Aceitou" ou "Recusou".
-- **Prévia do sorriso:** é uma ilustração. O app acha a boca na foto e clareia a cor dos pixels claros dentro dela. Não mede a cor real dos dentes, não corrige dente torto, quebrado ou faltando, e não prevê o resultado do clareamento. Funciona melhor com foto de frente, boa luz e sorriso mostrando os dentes. Na primeira vez carrega ~15 MB (motor) + ~3,6 MB (modelo do rosto), que já vêm no app; não usa internet de terceiros.
+- **Prévia do sorriso:** é uma ilustração. O app acha a boca na foto e clareia a cor dos pixels claros dentro dela. Não mede a cor real dos dentes, não corrige dente torto, quebrado ou faltando, e não prevê o resultado do clareamento. Funciona melhor com foto de frente, boa luz e sorriso mostrando os dentes. Na primeira vez carrega ~15 MB (motor) + ~3,6 MB (modelo do rosto), que já vêm no app; não usa internet de terceiros. A biblioteca original do Google (MediaPipe) manda estatísticas de uso a cada minuto; o OdontoVoz desliga esse envio no build (`vite.config.ts`) e a política de segurança da página (`connect-src`) só deixa o app falar com o próprio site e com os repositórios públicos dos modelos de IA (Hugging Face e GitHub).
 - **Imagem para o paciente:** vai pelo menu de compartilhar do celular (WhatsApp), não pelo link, porque uma foto não cabe no link sem servidor. No computador, a imagem é baixada para o dentista enviar.
 - **Normas do CFO:** o prontuário precisa ser guardado por um tempo mínimo. Por isso, fazer backup é responsabilidade do dentista.
 
@@ -113,7 +113,7 @@ npm run build      # gera o site estático na pasta dist/
 | Odontograma | **próprio** (SVG, numeração FDI), feito para este projeto | MIT |
 | Funil (arrastar e soltar) | @dnd-kit/core | MIT |
 | Gráficos | recharts | MIT |
-| Leitor de rosto (prévia do sorriso) | @mediapipe/tasks-vision + modelo Face Landmarker | Apache-2.0 |
+| Leitor de rosto (prévia do sorriso) | @mediapipe/tasks-vision + modelo Face Landmarker (Google, distribuído em `public/modelos/`) | Apache-2.0 |
 
 Não usamos código do DentalPin (licença BSL) nem do Open Dental (GPL). Também não usamos APIs não oficiais de WhatsApp: só links `wa.me`. A pasta `src/lib/whatsapp/` já tem a interface pronta para a API oficial da Meta no futuro.
 
