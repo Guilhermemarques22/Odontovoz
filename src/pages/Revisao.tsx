@@ -339,9 +339,10 @@ function ListaAchados({ achados, aoMudar }: { achados: Achado[]; aoMudar: (a: Ac
       {achados.length === 0 && <p className="text-sm text-suave">Nenhum achado organizado.</p>}
       {achados.map((a, i) => (
         <div key={a.id} className={cn('rounded-xl border p-3', a.incerto ? 'border-incerto-borda bg-incerto' : 'border-linha')}>
-          <div className="grid grid-cols-[4.5rem_1fr_5rem_auto] gap-2">
+          {/* no celular a condição ocupa a linha inteira, para o nome não ficar cortado */}
+          <div className="grid grid-cols-[4.5rem_1fr_auto] gap-2 sm:grid-cols-[4.5rem_1fr_5rem_auto]">
             <CampoDente dente={a.dente} aoMudar={(d) => mudar(i, { dente: d })} />
-            <Selecao aria-label="Condição" value={a.condicao} onChange={(e) => mudar(i, { condicao: e.target.value as CondicaoKey })}>
+            <Selecao aria-label="Condição" className="order-first col-span-3 sm:order-none sm:col-span-1" value={a.condicao} onChange={(e) => mudar(i, { condicao: e.target.value as CondicaoKey })}>
               {Object.entries(ROTULO_CONDICAO).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
@@ -349,7 +350,7 @@ function ListaAchados({ achados, aoMudar }: { achados: Achado[]; aoMudar: (a: Ac
               ))}
             </Selecao>
             <Entrada aria-label="Faces" placeholder="Faces" value={a.faces.join('')} onChange={(e) => mudar(i, { faces: lerFaces(e.target.value) })} />
-            <Botao variante="fantasma" aria-label="Remover achado" onClick={() => aoMudar(achados.filter((_, k) => k !== i))}>
+            <Botao variante="fantasma" className="px-2 sm:px-4" aria-label="Remover achado" onClick={() => aoMudar(achados.filter((_, k) => k !== i))}>
               <Trash2 className="size-4" />
             </Botao>
           </div>
@@ -377,7 +378,7 @@ function ListaItens({ itens, aoMudar, semPrioridade }: { itens: ItemPlano[]; aoM
       {itens.length === 0 && <p className="text-sm text-suave">Nada por aqui.</p>}
       {ordenados.map((it, i) => (
         <div key={it.id} className={cn('rounded-xl border p-3', it.incerto ? 'border-incerto-borda bg-incerto' : 'border-linha')}>
-          <div className={cn('grid gap-2', semPrioridade ? 'grid-cols-[4.5rem_1fr_auto] sm:grid-cols-[1fr_5rem_6rem_auto]' : 'grid-cols-[4.5rem_1fr_1fr_auto] sm:grid-cols-[1fr_5rem_6rem_8rem_auto]')}>
+          <div className={cn('grid gap-2', semPrioridade ? 'grid-cols-[4.5rem_1fr_auto] sm:grid-cols-[1fr_5rem_6rem_auto]' : 'grid-cols-[4.5rem_4.5rem_1fr_auto] sm:grid-cols-[1fr_5rem_6rem_8rem_auto]')}>
             <Selecao aria-label="Procedimento" className={cn('sm:col-span-1', semPrioridade ? 'col-span-3' : 'col-span-4')} value={it.procedimento} onChange={(e) => mudar(i, { procedimento: e.target.value })}>
               {!CATALOGO_POR_ID[it.procedimento] && <option value={it.procedimento}>{it.procedimento}</option>}
               {CATALOGO.map((c) => (
@@ -395,7 +396,7 @@ function ListaItens({ itens, aoMudar, semPrioridade }: { itens: ItemPlano[]; aoM
                 <option value="baixa">Baixa</option>
               </Selecao>
             )}
-            <Botao variante="fantasma" aria-label="Remover item" onClick={() => aoMudar(itens.filter((_, k) => k !== i))}>
+            <Botao variante="fantasma" className="px-2 sm:px-4" aria-label="Remover item" onClick={() => aoMudar(itens.filter((_, k) => k !== i))}>
               <Trash2 className="size-4" />
             </Botao>
           </div>

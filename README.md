@@ -5,7 +5,8 @@ Sem servidor, sem mensalidade de IA: tudo roda no navegador, e **os dados dos pa
 
 > ⚠️ A IA **não faz diagnóstico**. Ela só organiza o que o dentista falou. Tudo é rascunho até o dentista revisar e aprovar.
 
-App publicado: **https://guilhermemarques22.github.io/Odontovoz/**
+Página de venda: **https://guilhermemarques22.github.io/Odontovoz/**
+App: **https://guilhermemarques22.github.io/Odontovoz/app/** (os dados de quem já usava continuam: o endereço é o mesmo site)
 
 ---
 
@@ -58,16 +59,18 @@ Precisa do Node.js 22 ou mais novo.
 
 ```bash
 npm install
-npm run dev        # abre em http://localhost:5173/odontovoz/
+npm run dev        # abre o app em http://localhost:5173/odontovoz/app/
 npm test           # testes automáticos (leitor de fala, orçamento, criptografia, backup)
 npm run e2e        # testes de ponta a ponta no Playwright (celular e computador)
-npm run build      # gera o site estático na pasta dist/
+npm run build      # gera o site estático em dist/ (página de venda na raiz, app em dist/app/)
+node scripts/servir.mjs  # serve dist/ como no GitHub Pages, em http://localhost:4173/odontovoz/
 ```
 
 ## Como publicar
 
 - **GitHub Pages (automático):** todo push na branch `main` roda os testes e publica o site (`.github/workflows/publicar.yml`). Em *Settings → Pages*, a origem deve estar como **GitHub Actions**.
 - **Outra hospedagem estática** (Cloudflare Pages, Netlify etc.): rode `BASE=/ npm run build` e publique a pasta `dist/`.
+- **Página de venda**: fica em `landing/` (HTML puro, sem o app). Os números da turma (vagas, data, WhatsApp, endereço do formulário) ficam em constantes no começo do `<script>` de `landing/index.html`.
 
 ## Como funciona a privacidade
 

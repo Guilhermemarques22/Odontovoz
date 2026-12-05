@@ -15,14 +15,15 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:4173/odontovoz/',
+    baseURL: 'http://localhost:4173/odontovoz/app/',
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
     serviceWorkers: 'block',
   },
   webServer: {
-    command: 'npm run build && npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173/odontovoz/',
+    // serve dist/ como no GitHub Pages: página de venda em /odontovoz/ e app em /odontovoz/app/
+    command: 'npm run build && node scripts/servir.mjs',
+    url: 'http://localhost:4173/odontovoz/app/',
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
   },
