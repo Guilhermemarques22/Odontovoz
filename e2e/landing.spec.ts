@@ -38,3 +38,17 @@ test('link antigo de orçamento (/o/) vai para o app', async ({ page }) => {
   await page.goto('/odontovoz/o/#abc');
   await expect(page).toHaveURL(/\/odontovoz\/app\/o\/#abc$/);
 });
+
+test('SEO: descrição, prévia de link e app fora do Google', async ({ page, request }) => {
+  await page.goto('/odontovoz/');
+  const meta = (sel: string) => page.locator(sel).getAttribute('content');
+  expect(await meta('meta[name="description"]')).toBe('Prontuário por voz, orçamento em PDF e retorno no WhatsApp no dia certo. Turma fundadora com preço travado e garantia de 60 dias.');
+  expect(await meta('meta[property="og:title"]')).toBe('Oclusia — Feche o orçamento que ia esfriar');
+  expect(await meta('meta[property="og:image"]')).toMatch(/media\/og-image\.png$/);
+  expect(await meta('meta[name="twitter:card"]')).toBe('summary_large_image');
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+  expect((await request.get('/odontovoz/media/og-image.png')).ok()).toBe(true);
+  expect((await request.get('/odontovoz/app/apple-touch-icon.png')).ok()).toBe(true);
+  const app = await (await request.get('/odontovoz/app/')).text();
+  expect(app).toContain('<meta name="robots" content="noindex, nofollow"');
+});
