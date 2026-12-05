@@ -93,7 +93,7 @@ export function Marca() {
   return (
     <div className="flex items-center gap-2">
       <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-8" />
-      <span className="titulo-display text-xl font-semibold text-petroleo-900">OdontoVoz</span>
+      <span className="titulo-display text-xl font-semibold tracking-[-0.03em] text-petroleo-900">oclusia</span>
     </div>
   );
 }

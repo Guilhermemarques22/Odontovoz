@@ -75,7 +75,7 @@ export async function restaurarBackup(arquivo: Blob, senha: string): Promise<{ p
   try {
     arq = EsquemaArquivo.parse(JSON.parse(await arquivo.text()));
   } catch {
-    throw new Error('Este arquivo não é um backup do OdontoVoz.');
+    throw new Error('Este arquivo não é um backup da Oclusia (ou do OdontoVoz).');
   }
   const k = await derivarChave(senha, deBase64(arq.sal), arq.iteracoes);
   let c: ConteudoBackup;

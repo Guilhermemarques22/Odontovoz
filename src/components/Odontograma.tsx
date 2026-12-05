@@ -6,7 +6,7 @@ import { ROTULO_STATUS } from '@/lib/odontograma';
 import { Botao, Modal, cn } from './ui';
 
 /**
- * Odontograma próprio em SVG (numeração FDI), escrito para o OdontoVoz (licença MIT).
+ * Odontograma próprio em SVG (numeração FDI), escrito para a Oclusia (licença MIT).
  * Cada dente tem 5 faces no desenho clássico em cruz. Toque no dente para corrigir.
  */
 

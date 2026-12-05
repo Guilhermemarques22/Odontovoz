@@ -219,7 +219,7 @@ test('Resultados: taxa de aceite e CSV com BOM UTF-8 e ";"', async ({ page }) =>
   const baixou = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar CSV' }).click();
   const dl = await baixou;
-  expect(dl.suggestedFilename()).toMatch(/^odontovoz-orcamentos-\d{4}-\d{2}-\d{2}\.csv$/);
+  expect(dl.suggestedFilename()).toMatch(/^oclusia-orcamentos-\d{4}-\d{2}-\d{2}\.csv$/);
   const bytes = readFileSync((await dl.path())!);
   expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
   const texto = bytes.subarray(3).toString('utf-8');

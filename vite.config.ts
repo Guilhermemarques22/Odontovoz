@@ -60,11 +60,11 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'OdontoVoz',
-        short_name: 'OdontoVoz',
-        description: 'Prontuário por voz e orçamentos para dentistas. Seus dados ficam só no seu aparelho.',
+        name: 'Oclusia',
+        short_name: 'Oclusia',
+        description: 'Prontuário e orçamento por voz para dentistas',
         lang: 'pt-BR',
         theme_color: '#0f5c63',
         background_color: '#f6f9f9',
@@ -74,7 +74,7 @@ export default defineConfig({
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
