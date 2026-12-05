@@ -3,6 +3,34 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { resolve } from 'node:path';
+import type { Plugin } from 'vite';
+
+/**
+ * O leitor de rosto do MediaPipe (Apache-2.0) manda, por padrão, estatísticas de uso para o Google
+ * (odml.pa.googleapis.com) a cada minuto. Para cumprir "nada sai do aparelho", desligamos esse envio
+ * no momento do build. Se uma atualização da biblioteca mudar esse trecho, o build para com erro
+ * (melhor quebrar do que vazar).
+ */
+function semTelemetriaMediapipe(): Plugin {
+  const trocas: [string, string][] = [
+    ['flush(t,e){if(this.error)', 'flush(t,e){this.i=[];t?.();return;if(this.error)'],
+    ['this.h=setInterval(()=>{this.flush()},6e4)', 'this.h=void 0'],
+    ['"https://odml.pa.googleapis.com/v1/log"', '""'],
+  ];
+  return {
+    name: 'odontovoz-sem-telemetria-mediapipe',
+    enforce: 'pre',
+    transform(codigo, id) {
+      if (!/@mediapipe[\\/]tasks-vision[\\/]vision_bundle\.m?js/.test(id)) return;
+      let novo = codigo;
+      for (const [de, para] of trocas) {
+        if (!novo.includes(de)) throw new Error(`MediaPipe mudou: não achei "${de}". Revise o bloqueio de telemetria em vite.config.ts.`);
+        novo = novo.split(de).join(para);
+      }
+      return { code: novo, map: null };
+    },
+  };
+}
 
 // No GitHub Pages o site fica em /odontovoz/. Em outra hospedagem, use BASE=/ npm run build
 const base = process.env.BASE ?? '/odontovoz/';
@@ -11,6 +39,8 @@ export default defineConfig({
   base,
   resolve: { alias: { '@': resolve(import.meta.dirname, 'src') } },
   worker: { format: 'es' },
+  // sem pré-empacotar, para o bloqueio de telemetria valer também no modo de desenvolvimento
+  optimizeDeps: { exclude: ['@mediapipe/tasks-vision'] },
   build: {
     target: 'es2022',
     rollupOptions: {
@@ -25,6 +55,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    semTelemetriaMediapipe(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -59,7 +90,15 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: { cacheName: 'odontovoz-motores', expiration: { maxEntries: 20 } },
           },
+          {
+            // modelo do leitor de rosto (prévia do sorriso): guardado na primeira vez que é usado
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/modelos\/.+\.task$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'odontovoz-modelos', expiration: { maxEntries: 5 } },
+          },
         ],
+        // clique no aviso de "pacientes para acompanhar" abre o app na tela Hoje
+        importScripts: ['sw-avisos.js'],
       },
     }),
   ],

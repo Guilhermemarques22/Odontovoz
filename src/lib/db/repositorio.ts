@@ -1,6 +1,6 @@
 import type { Table } from 'dexie';
 import { cifrar, decifrar } from '../crypto/cofre';
-import type { Clinica, Consulta, Orcamento, Paciente, ProcedimentoPreco } from '../tipos';
+import type { Cadencia, Clinica, Consulta, Contato, FotoSorriso, Orcamento, Paciente, PaginaPaciente, ProcedimentoPreco } from '../tipos';
 import { tabelaInicial } from '../catalogo';
 import type { SinonimoUsuario } from '../parser/dicionario';
 import { db, type Linha } from './banco';
@@ -60,6 +60,8 @@ function repo<T extends { id: string }>(tabela: () => Table<Linha, string>, indi
 export const pacientes = repo<Paciente>(() => db.pacientes, ['criadoEm']);
 export const consultas = repo<Consulta>(() => db.consultas, ['pacienteId', 'data', 'status']);
 export const orcamentos = repo<Orcamento>(() => db.orcamentos, ['pacienteId', 'consultaId', 'etapa', 'criadoEm', 'atualizadoEm']);
+export const contatos = repo<Contato>(() => db.contatos, ['orcamentoId', 'pacienteId', 'quando', 'feito']);
+export const fotos = repo<FotoSorriso>(() => db.fotos, ['pacienteId']);
 
 // ---- configurações (não sensíveis, em claro) ----
 async function lerMeta<T>(chave: string, padrao: T): Promise<T> {
@@ -73,6 +75,18 @@ async function gravarMeta<T>(chave: string, valor: T) {
 
 export const MENSAGEM_ENVIO_PADRAO =
   'Olá, {primeiro_nome}! Tudo bem? Aqui é {dentista}, da {clinica}. 😊\n\nComo combinamos, preparei o seu plano de tratamento com tudo explicado de um jeito simples:\n{link}\n\nQualquer dúvida é só me chamar por aqui. Se preferir não seguir agora, tudo bem também, é só me avisar.';
+
+export const CADENCIA_PADRAO: Cadencia = { ativa: true, dias: [1, 3, 7, 14, 60] };
+
+export const PAGINA_PACIENTE_PADRAO: PaginaPaciente = {
+  porQueAgora: true,
+  faq: [
+    { p: 'Vai doer?', r: 'Usamos anestesia sempre que precisa e vamos no seu ritmo. Se sentir qualquer desconforto, é só levantar a mão que a gente para.' },
+    { p: 'Posso fazer o tratamento por partes?', r: 'Pode, sim. Combinamos juntos a ordem, começando pelo que é mais importante para a sua saúde.' },
+    { p: 'Quanto tempo leva?', r: 'Depende do tratamento. Na consulta explicamos quantas sessões são e marcamos nos horários que funcionam para você.' },
+    { p: 'O valor pode mudar?', r: 'O orçamento vale até a data indicada. Ele pode precisar de ajuste se, durante o tratamento, aparecer algo que não dava para ver antes. Nesse caso, conversamos antes de qualquer mudança.' },
+  ],
+};
 
 export const clinicaPadrao = (): Clinica => ({
   nome: '',
@@ -98,6 +112,13 @@ export const config = {
     return [...salvos, ...tabelaInicial().filter((t) => !ids.has(t.id))];
   },
   salvarPrecos: (p: ProcedimentoPreco[]) => gravarMeta('precos', p),
+  cadencia: () => lerMeta<Cadencia>('cadencia', CADENCIA_PADRAO),
+  salvarCadencia: (c: Cadencia) => gravarMeta('cadencia', c),
+  /** Mensagens personalizadas pelo dentista (chave = etapa da mensagem). */
+  modelos: () => lerMeta<Record<string, string>>('modelos', {}),
+  salvarModelos: (m: Record<string, string>) => gravarMeta('modelos', m),
+  paginaPaciente: () => lerMeta<PaginaPaciente>('faq', PAGINA_PACIENTE_PADRAO),
+  salvarPaginaPaciente: (p: PaginaPaciente) => gravarMeta('faq', p),
   sinonimos: () => lerMeta<SinonimoUsuario[]>('sinonimos', []),
   salvarSinonimos: (s: SinonimoUsuario[]) => gravarMeta('sinonimos', s),
 };

@@ -1,8 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronRight, Mic } from 'lucide-react';
+import { BarChart3, CalendarCheck, ChevronRight, Mic } from 'lucide-react';
 import { Cartao, Etiqueta, Vazio } from '@/components/ui';
 import { useCarregar } from '@/hooks/useCarregar';
-import { config, consultas, orcamentos, pacientes } from '@/lib/db/repositorio';
+import { config, consultas, contatos, orcamentos, pacientes } from '@/lib/db/repositorio';
+import { followupsDeHoje } from '@/lib/funil/cadencia';
 import { calcularTotais, formatarReais } from '@/lib/orcamento/calculo';
 import { COR_ETAPA, ROTULO_ETAPA, ehHoje, inicioDoMes } from '@/lib/rotulos';
 import { primeiroNome } from '@/lib/orcamento/link';
@@ -10,8 +11,8 @@ import { primeiroNome } from '@/lib/orcamento/link';
 export function Inicio() {
   const nav = useNavigate();
   const { dados } = useCarregar(async () => {
-    const [cli, cs, os, ps] = await Promise.all([config.clinica(), consultas.todos(), orcamentos.todos(), pacientes.todos()]);
-    return { cli, cs, os, ps };
+    const [cli, cs, os, ps, ct, cad] = await Promise.all([config.clinica(), consultas.todos(), orcamentos.todos(), pacientes.todos(), contatos.todos(), config.cadencia()]);
+    return { cli, cs, os, ps, acompanhar: followupsDeHoje(os, ps, ct, cad).pendentes.length };
   });
   const mes = inicioDoMes();
   const ps = new Map(dados?.ps.map((p) => [p.id, p]));
@@ -39,6 +40,20 @@ export function Inicio() {
         </span>
         <ChevronRight className="ml-auto size-7 opacity-60 transition group-hover:translate-x-1" />
       </button>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Link to="/hoje" className="flex min-h-20 items-center gap-3 rounded-2xl border border-linha bg-white p-4 hover:bg-petroleo-50/50">
+          <CalendarCheck className="size-7 shrink-0 text-petroleo-600" />
+          <span>
+            <span className="block text-2xl font-bold text-petroleo-900">{dados?.acompanhar ?? 0}</span>
+            <span className="text-sm text-suave">para acompanhar hoje</span>
+          </span>
+        </Link>
+        <Link to="/painel" className="flex min-h-20 items-center gap-3 rounded-2xl border border-linha bg-white p-4 hover:bg-petroleo-50/50">
+          <BarChart3 className="size-7 shrink-0 text-petroleo-600" />
+          <span className="font-semibold text-petroleo-900">Ver resultados</span>
+        </Link>
+      </div>
 
       <section aria-labelledby="t-mes">
         <h2 id="t-mes" className="mb-3 text-sm font-semibold tracking-wide text-suave uppercase">

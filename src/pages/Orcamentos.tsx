@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText } from 'lucide-react';
+import { Columns3, FileText } from 'lucide-react';
 import { Cabecalho, Cartao, Etiqueta, Vazio, cn } from '@/components/ui';
 import { useCarregar } from '@/hooks/useCarregar';
 import { orcamentos, pacientes } from '@/lib/db/repositorio';
 import { calcularTotais, formatarData, formatarReais } from '@/lib/orcamento/calculo';
 import { COR_ETAPA, ROTULO_ETAPA, diasDesde } from '@/lib/rotulos';
-import { ETAPAS } from '@/lib/funil';
+import { ETAPAS } from '@/lib/funil/etapas';
 import type { Etapa } from '@/lib/tipos';
 
 export function Orcamentos() {
@@ -16,7 +16,15 @@ export function Orcamentos() {
   const lista = (dados?.os ?? []).filter((o) => filtro === 'todos' || o.etapa === filtro).sort((a, b) => b.atualizadoEm - a.atualizadoEm);
   return (
     <div>
-      <Cabecalho titulo="Orçamentos" subtitulo={`${dados?.os.length ?? 0} no total`} />
+      <Cabecalho
+        titulo="Orçamentos"
+        subtitulo={`${dados?.os.length ?? 0} no total`}
+        acao={
+          <Link to="/funil" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-petroleo-200 bg-white px-3 text-sm font-semibold text-petroleo-800 hover:bg-petroleo-50">
+            <Columns3 className="size-4" /> Funil
+          </Link>
+        }
+      />
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Filtrar por etapa">
         {(['todos', ...ETAPAS] as const).map((e) => {
           const n = e === 'todos' ? dados?.os.length : dados?.os.filter((o) => o.etapa === e).length;

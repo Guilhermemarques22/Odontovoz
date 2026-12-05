@@ -1,13 +1,17 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { FileText, Home, Lock, Mic, Settings, Users } from 'lucide-react';
+import { BarChart3, CalendarCheck, Columns3, HeartHandshake, Home, Lock, Mic, Settings, Users } from 'lucide-react';
 import { bloquear } from '@/lib/db/sessao';
 import { cn } from '@/components/ui';
 import { AvisoAtualizacao } from '@/components/AvisoAtualizacao';
 
+// os 4 primeiros aparecem na barra de baixo do celular; o resto fica em "Mais" (menu do topo)
 const ITENS = [
   { para: '/', rotulo: 'Início', Icone: Home, fim: true },
+  { para: '/hoje', rotulo: 'Hoje', Icone: CalendarCheck },
+  { para: '/funil', rotulo: 'Funil', Icone: Columns3 },
   { para: '/pacientes', rotulo: 'Pacientes', Icone: Users },
-  { para: '/orcamentos', rotulo: 'Orçamentos', Icone: FileText },
+  { para: '/painel', rotulo: 'Resultados', Icone: BarChart3 },
+  { para: '/reativacao', rotulo: 'Reativação', Icone: HeartHandshake },
   { para: '/ajustes', rotulo: 'Ajustes', Icone: Settings },
 ];
 
@@ -39,9 +43,16 @@ export function Layout() {
       <div className="min-w-0 flex-1">
         <header className="nao-imprimir sticky top-0 z-20 flex items-center justify-between border-b border-linha bg-papel/90 px-4 py-2.5 backdrop-blur md:hidden">
           <Marca />
-          <button onClick={bloquear} className="rounded-full p-2.5 text-suave hover:bg-petroleo-50" aria-label="Bloquear o app">
-            <Lock className="size-5" />
-          </button>
+          <div className="flex items-center">
+            {ITENS.slice(4).map(({ para, rotulo, Icone }) => (
+              <NavLink key={para} to={para} aria-label={rotulo} title={rotulo} className={({ isActive }) => cn('grid size-11 place-items-center rounded-full hover:bg-petroleo-50', isActive ? 'text-petroleo-700' : 'text-suave')}>
+                <Icone className="size-5" />
+              </NavLink>
+            ))}
+            <button onClick={bloquear} className="grid size-11 place-items-center rounded-full text-suave hover:bg-petroleo-50" aria-label="Bloquear o app">
+              <Lock className="size-5" />
+            </button>
+          </div>
         </header>
         <AvisoAtualizacao />
         <main className="pb-seguro mx-auto max-w-5xl px-4 pt-5 md:px-8 md:pt-8 md:pb-12">
@@ -60,7 +71,7 @@ export function Layout() {
               <Mic className="size-7" />
             </button>
           </div>
-          {ITENS.slice(2).map((i) => (
+          {ITENS.slice(2, 4).map((i) => (
             <ItemBarra key={i.para} {...i} />
           ))}
         </div>

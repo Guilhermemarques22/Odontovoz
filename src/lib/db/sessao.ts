@@ -52,7 +52,8 @@ export async function cofreExiste(): Promise<boolean> {
   return !!(await db.meta.get('cofre'));
 }
 
-export async function criarCofre(pin: string, iteracoes = ITERACOES_PADRAO): Promise<void> {
+/** Cria o cofre. `preparar` roda já com a chave pronta, antes de o app mostrar a tela inicial. */
+export async function criarCofre(pin: string, iteracoes = ITERACOES_PADRAO, preparar?: () => Promise<void>): Promise<void> {
   const sal = bytesAleatorios(16);
   const k = await derivarChave(pin, sal, iteracoes);
   const verificador = await cifrar(k, VERIFICADOR);
@@ -60,6 +61,7 @@ export async function criarCofre(pin: string, iteracoes = ITERACOES_PADRAO): Pro
   await db.meta.put({ chave: 'cofre', valor: cofre });
   chave = k;
   registrarAtividade();
+  if (preparar) await preparar();
   avisar();
 }
 

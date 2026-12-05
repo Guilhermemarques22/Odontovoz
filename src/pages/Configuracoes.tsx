@@ -18,12 +18,14 @@ import { MODELO_LLM, webgpuDisponivel } from '@/lib/ia-local/llm';
 import { apagarTudo, baixarArquivo, gerarBackup, pedirArmazenamentoPersistente, restaurarBackup, ultimoBackup } from '@/lib/backup';
 import { carregarDemonstracao } from '@/lib/demo/demo';
 import { UFS } from './BoasVindas';
+import { AbaAcompanhamento, CartaoModelosFollowup } from './ConfigFunil';
 import type { Clinica, ProcedimentoPreco } from '@/lib/tipos';
 
 const ABAS = [
   ['clinica', 'Clínica'],
   ['precos', 'Tabela de preços'],
   ['mensagens', 'Mensagens'],
+  ['funil', 'Acompanhamento'],
   ['dicionario', 'Dicionário'],
   ['transcricao', 'Transcrição e IA'],
   ['seguranca', 'Segurança e backup'],
@@ -44,6 +46,7 @@ export function Configuracoes() {
       {aba === 'clinica' && <AbaClinica />}
       {aba === 'precos' && <AbaPrecos />}
       {aba === 'mensagens' && <AbaMensagens />}
+      {aba === 'funil' && <AbaAcompanhamento />}
       {aba === 'dicionario' && <AbaDicionario />}
       {aba === 'transcricao' && <AbaTranscricao />}
       {aba === 'seguranca' && <AbaSeguranca />}
@@ -185,6 +188,7 @@ function AbaMensagens() {
   const [salvo, setSalvo] = useState(0);
   if (!c) return null;
   return (
+    <div className="flex flex-col gap-4">
     <Cartao className="flex flex-col gap-4 p-5">
       <Campo rotulo="Mensagem de envio do orçamento" id="msg" dica="Mensagem curta, acolhedora e sem termos técnicos. Sempre dê ao paciente uma saída fácil.">
         <AreaTexto id="msg" rows={9} value={c.modeloMensagemEnvio} onChange={(e) => (setC({ ...c, modeloMensagemEnvio: e.target.value }), setSalvo(0))} />
@@ -201,6 +205,8 @@ function AbaMensagens() {
         <Salvo quando={salvo} />
       </div>
     </Cartao>
+    <CartaoModelosFollowup tom={c.tom} />
+    </div>
   );
 }
 
