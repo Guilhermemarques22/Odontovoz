@@ -14,6 +14,8 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@mlc-ai/web-llm": "^0.2.89",
     "@react-pdf/renderer": "^4.9.2",
     "clsx": "^2.1.1",
     "dexie": "^4.4.7",
