@@ -1,8 +1,26 @@
 @import 'tailwindcss';
 
+/* Instrument Sans e Instrument Serif (Google Fonts, licença OFL, ver public/fontes/OFL.txt).
+   Os arquivos ficam no próprio app: funciona sem internet e não avisa o Google de cada acesso. */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fontes/instrument-sans-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fontes/instrument-serif-italic-latin.woff2') format('woff2');
+}
+
 @theme {
-  --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
 
   --color-petroleo-50: #eef8f8;
   --color-petroleo-100: #d3eeed;
@@ -12,7 +30,7 @@
   --color-petroleo-500: #248489;
   --color-petroleo-600: #186c72;
   --color-petroleo-700: #0f5c63;
-  --color-petroleo-800: #0d4a50;
+  --color-petroleo-800: #0b474d;
   --color-petroleo-900: #0b3a3f;
 
   --color-papel: #f6f9f9;
@@ -40,9 +58,13 @@ body {
   outline-offset: 2px;
 }
 
+h1,
+h2,
+h3,
 .titulo-display {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
 /* barra inferior não cobre o conteúdo no celular */
@@ -63,10 +85,10 @@ dialog::backdrop {
 @keyframes pulso {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(220 38 38 / 0.45);
+    box-shadow: 0 0 0 0 rgb(15 92 99 / 0.45);
   }
   50% {
-    box-shadow: 0 0 0 18px rgb(220 38 38 / 0);
+    box-shadow: 0 0 0 18px rgb(15 92 99 / 0);
   }
 }
 .gravando {

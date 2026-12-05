@@ -22,7 +22,7 @@ export function Layout() {
       {/* barra lateral (tablet/computador) */}
       <aside className="nao-imprimir sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-linha bg-white px-3 py-5 md:flex">
         <Marca />
-        <button onClick={() => nav('/consulta/nova')} className="mt-6 mb-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-petroleo-700 text-lg font-semibold text-white shadow-sm hover:bg-petroleo-800">
+        <button onClick={() => nav('/consulta/nova')} className="mt-6 mb-4 flex min-h-14 items-center justify-center gap-2 rounded-full bg-[#0F5C63] text-lg font-semibold text-white shadow-sm hover:bg-petroleo-800">
           <Mic className="size-5" /> Nova consulta
         </button>
         <nav className="flex flex-col gap-1" aria-label="Menu principal">

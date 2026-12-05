@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Send, Sparkles, Undo2 } from 'lucide-react';
-import { AreaTexto, Aviso, Botao, Modal, cn } from './ui';
+import { AreaTexto, Aviso, Botao, CLASSE_PRIMARIA, ICONE_WHATS, Modal, cn } from './ui';
 import { useCarregar } from '@/hooks/useCarregar';
 import { config, contatos } from '@/lib/db/repositorio';
 import { contatadoHoje, type Estagio } from '@/lib/funil/cadencia';
@@ -132,7 +132,7 @@ export function ModalMensagem({
             rel="noopener noreferrer"
             aria-disabled={bloqueado}
             onClick={() => !bloqueado && void enviado()}
-            className={cn('inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#157a41] px-4 font-semibold text-white', bloqueado && 'pointer-events-none opacity-50')}
+            className={cn('inline-flex min-h-12 items-center gap-2 px-5 font-semibold', CLASSE_PRIMARIA, ICONE_WHATS, bloqueado && 'pointer-events-none opacity-50')}
           >
             <Send className="size-4" /> Abrir WhatsApp
           </a>

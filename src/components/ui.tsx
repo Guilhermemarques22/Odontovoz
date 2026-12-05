@@ -21,13 +21,18 @@ export function cn(...c: ClassValue[]) {
 type Variante = 'primario' | 'secundario' | 'fantasma' | 'perigo' | 'sucesso' | 'whats';
 type Tamanho = 'sm' | 'md' | 'lg' | 'xl';
 
+/** Botão principal: #0F5C63, hover #0B474D, cantos redondos (999px). */
+export const CLASSE_PRIMARIA = 'bg-[#0F5C63] text-white hover:bg-[#0B474D] active:bg-petroleo-900 shadow-sm !rounded-full';
+/** Verde do WhatsApp só no ícone. */
+export const ICONE_WHATS = '[&>svg]:text-[#25D366]';
+
 const VARIANTES: Record<Variante, string> = {
-  primario: 'bg-petroleo-700 text-white hover:bg-petroleo-800 active:bg-petroleo-900 shadow-sm',
+  primario: CLASSE_PRIMARIA,
   secundario: 'bg-white text-petroleo-800 border border-petroleo-200 hover:bg-petroleo-50',
   fantasma: 'text-petroleo-800 hover:bg-petroleo-50',
   perigo: 'bg-white text-red-700 border border-red-200 hover:bg-red-50',
-  sucesso: 'bg-emerald-700 text-white hover:bg-emerald-800',
-  whats: 'bg-[#157a41] text-white hover:bg-[#106134] shadow-sm',
+  sucesso: CLASSE_PRIMARIA,
+  whats: `${CLASSE_PRIMARIA} ${ICONE_WHATS}`,
 };
 const TAMANHOS: Record<Tamanho, string> = {
   sm: 'min-h-11 px-3 text-sm rounded-lg gap-1.5',

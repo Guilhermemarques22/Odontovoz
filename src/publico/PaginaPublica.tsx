@@ -209,7 +209,7 @@ export function PaginaPublica() {
           <a href={msg(`Olá! Sou ${d.p}. Tenho uma dúvida sobre o meu orçamento:`)} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-petroleo-200 bg-white font-semibold text-petroleo-800">
             <HelpCircle className="size-5" /> Tenho uma dúvida
           </a>
-          <a href={msg(`Olá! Sou ${d.p}. Vi o orçamento e quero agendar o tratamento. 😊`)} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#157a41] font-semibold text-white shadow">
+          <a href={msg(`Olá! Sou ${d.p}. Vi o orçamento e quero agendar o tratamento. 😊`)} className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-[#0F5C63] font-semibold text-white shadow hover:bg-[#0B474D] [&>svg]:text-[#25D366]">
             <CalendarCheck className="size-5" /> Quero agendar
           </a>
         </div>

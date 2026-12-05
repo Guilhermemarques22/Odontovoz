@@ -30,7 +30,7 @@ export function Inicio() {
         <h1 className="titulo-display text-3xl font-semibold text-petroleo-900">{dados?.cli?.dentista || 'Doutor(a)'}</h1>
       </div>
 
-      <button onClick={() => nav('/consulta/nova')} className="group flex min-h-28 items-center gap-5 rounded-3xl bg-petroleo-700 px-6 text-left text-white shadow-md hover:bg-petroleo-800">
+      <button onClick={() => nav('/consulta/nova')} className="group flex min-h-28 items-center gap-5 rounded-full bg-[#0F5C63] px-8 text-left text-white shadow-md hover:bg-[#0B474D]">
         <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white/15 ring-1 ring-white/25">
           <Mic className="size-8" />
         </span>

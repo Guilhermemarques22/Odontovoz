@@ -358,7 +358,7 @@ export function Gravacao() {
           </div>
           <canvas ref={canvas} width={600} height={80} className={cn('h-16 w-full max-w-md', fase === 'preparar' && 'opacity-30')} aria-hidden />
           {fase === 'preparar' && (
-            <button onClick={() => void iniciar()} disabled={!podeGravar} className="grid size-36 place-items-center rounded-full bg-red-600 text-white shadow-xl transition hover:bg-red-700 disabled:bg-slate-300 disabled:shadow-none" aria-label="Começar a gravar">
+            <button onClick={() => void iniciar()} disabled={!podeGravar} className="grid size-36 place-items-center rounded-full bg-[#0F5C63] text-white shadow-xl transition hover:bg-[#0B474D] disabled:bg-slate-300 disabled:shadow-none" aria-label="Começar a gravar">
               <Mic className="size-16" />
             </button>
           )}
@@ -367,7 +367,7 @@ export function Gravacao() {
               <button onClick={fase === 'gravando' ? pausar : retomar} className="grid size-24 place-items-center rounded-full border-2 border-petroleo-200 bg-white text-petroleo-800 shadow" aria-label={fase === 'gravando' ? 'Pausar' : 'Continuar'}>
                 {fase === 'gravando' ? <Pause className="size-10" /> : <Play className="size-10" />}
               </button>
-              <button onClick={() => void finalizar()} className={cn('grid size-36 place-items-center rounded-full bg-red-600 text-white shadow-xl', fase === 'gravando' && 'gravando')} aria-label="Parar e organizar">
+              <button onClick={() => void finalizar()} className={cn('grid size-36 place-items-center rounded-full bg-[#0F5C63] text-white shadow-xl', fase === 'gravando' && 'gravando')} aria-label="Parar e organizar">
                 <Square className="size-14" fill="currentColor" />
               </button>
             </div>

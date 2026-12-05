@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Copy, ExternalLink, FileDown, MessageCircle, Plus, Send, Smile, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
-import { AreaTexto, Aviso, Botao, Cabecalho, Cartao, Entrada, Etiqueta, Modal, Selecao, Vazio, cn } from '@/components/ui';
+import { AreaTexto, Aviso, Botao, CLASSE_PRIMARIA, ICONE_WHATS, Cabecalho, Cartao, Entrada, Etiqueta, Modal, Selecao, Vazio, cn } from '@/components/ui';
 import { ModalMotivoRecusa } from '@/components/MotivoRecusa';
 import { ModalMensagem } from '@/components/ModalMensagem';
 import { registrarContato } from '@/lib/funil/acoes';
@@ -82,17 +82,20 @@ export function OrcamentoPagina() {
 
       {o.etapa !== 'rascunho' && (
         <Cartao className="p-4">
+          <p className="mb-1 text-sm text-suave">
+            Status atual: <strong className="text-tinta">{ROTULO_ETAPA[o.etapa]}</strong>
+          </p>
           <p className="mb-3 text-sm font-semibold">O paciente respondeu? Atualize com um toque:</p>
           <div className="grid grid-cols-3 gap-2">
-            <Botao variante="secundario" tamanho="lg" onClick={() => etapa('conversa')} disabled={o.etapa === 'conversa'}>
+            <BotaoStatus atual={o.etapa === 'conversa'} onClick={() => etapa('conversa')}>
               <MessageCircle className="size-5" /> Respondeu
-            </Botao>
-            <Botao variante="sucesso" tamanho="lg" onClick={() => etapa('aceito')} disabled={o.etapa === 'aceito' || o.etapa === 'tratamento'}>
+            </BotaoStatus>
+            <BotaoStatus atual={o.etapa === 'aceito' || o.etapa === 'tratamento'} onClick={() => etapa('aceito')}>
               <ThumbsUp className="size-5" /> Aceitou
-            </Botao>
-            <Botao variante="perigo" tamanho="lg" onClick={() => setRecusar(true)} disabled={o.etapa === 'recusado'}>
+            </BotaoStatus>
+            <BotaoStatus atual={o.etapa === 'recusado'} vermelho onClick={() => setRecusar(true)}>
               <ThumbsDown className="size-5" /> Recusou
-            </Botao>
+            </BotaoStatus>
           </div>
           {o.etapa === 'aceito' && (
             <Botao variante="fantasma" className="mt-2" onClick={() => etapa('tratamento')}>
@@ -298,7 +301,7 @@ function ModalEnviar({ o, p: pac, cli, precos, pagina, aoFechar, aoEnviado }: { 
               aoEnviado();
               aoFechar();
             }}
-            className={cn('inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#157a41] px-4 font-semibold text-white', semWhats && 'pointer-events-none opacity-50')}
+            className={cn('inline-flex min-h-12 items-center gap-2 px-5 font-semibold', CLASSE_PRIMARIA, ICONE_WHATS, semWhats && 'pointer-events-none opacity-50')}
           >
             <Send className="size-4" /> Abrir WhatsApp
           </a>
@@ -360,5 +363,27 @@ function Linha({ r, v, forte }: { r: string; v: string; forte?: boolean }) {
       <span>{r}</span>
       <span className="tabular-nums">{v}</span>
     </div>
+  );
+}
+
+/** Botão de status: contorno; só o status atual fica preenchido. Vermelho só para "Recusou". */
+function BotaoStatus({ atual, vermelho, onClick, children }: { atual: boolean; vermelho?: boolean; onClick: () => void; children: React.ReactNode }) {
+  const cor = vermelho
+    ? atual
+      ? 'border-red-700 bg-red-700 text-white'
+      : 'border-red-300 bg-white text-red-700 hover:bg-red-50'
+    : atual
+      ? 'border-[#0F5C63] bg-[#0F5C63] text-white'
+      : 'border-[#0F5C63]/40 bg-white text-[#0F5C63] hover:bg-petroleo-50';
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={atual}
+      aria-pressed={atual}
+      className={cn('inline-flex min-h-14 flex-col items-center justify-center gap-1 rounded-full border-2 px-2 text-sm font-semibold sm:flex-row sm:gap-2 sm:text-base', cor, atual && 'cursor-default')}
+    >
+      {children}
+    </button>
   );
 }
