@@ -1,0 +1,27 @@
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verificação de tipos
+        run: npx tsc -b
+      - name: Testes automáticos (leitor de fala, orçamento, criptografia)
+        run: npm test
+      - name: Instalar navegador para os testes de ponta a ponta
+        run: npx playwright install --with-deps chromium
+      - name: Testes de ponta a ponta (celular e computador)
+        run: npm run e2e
+        env:
+          CI: true
