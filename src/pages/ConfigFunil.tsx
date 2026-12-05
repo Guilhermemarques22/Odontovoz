@@ -85,7 +85,7 @@ export function AbaAcompanhamento() {
         </div>
       </Cartao>
 
-      <div className="sticky bottom-20 flex items-center gap-3 rounded-2xl border border-linha bg-white/95 p-3 shadow-lg md:bottom-4">
+      <div className="barra-acao flex items-center gap-3 rounded-2xl border border-linha bg-white/95 p-3 shadow-lg">
         <Botao
           onClick={async () => {
             await config.salvarCadencia(cad);

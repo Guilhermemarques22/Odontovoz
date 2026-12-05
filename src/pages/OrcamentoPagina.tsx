@@ -194,7 +194,7 @@ export function OrcamentoPagina() {
         </div>
       </Cartao>
 
-      <div className="sticky bottom-20 z-10 flex flex-col gap-2 rounded-2xl border border-linha bg-white/95 p-3 shadow-lg backdrop-blur sm:flex-row md:bottom-4">
+      <div className="barra-acao z-10 flex flex-col gap-2 rounded-2xl border border-linha bg-white/95 p-3 shadow-lg backdrop-blur sm:flex-row">
         <Botao variante="secundario" tamanho="lg" onClick={() => void baixarPdf()} disabled={gerandoPdf || !o.itens.length}>
           <FileDown className="size-5" /> {gerandoPdf ? 'Gerando…' : 'PDF'}
         </Botao>

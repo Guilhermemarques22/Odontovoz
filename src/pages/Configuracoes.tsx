@@ -164,7 +164,7 @@ function AbaPrecos() {
             ))}
         </Cartao>
       ))}
-      <div className="sticky bottom-20 flex items-center gap-3 rounded-2xl border border-linha bg-white/95 p-3 shadow-lg md:bottom-4">
+      <div className="barra-acao flex items-center gap-3 rounded-2xl border border-linha bg-white/95 p-3 shadow-lg">
         <Botao tamanho="lg" className="flex-1" onClick={async () => (await config.salvarPrecos(ps), setSalvo(Date.now()))}>
           Salvar tabela
         </Botao>

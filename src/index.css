@@ -67,9 +67,28 @@ h3,
   letter-spacing: -0.03em;
 }
 
-/* barra inferior não cobre o conteúdo no celular */
+/* Menu inferior do celular: 4rem de barra + 1,5rem do botão redondo do microfone, que sobe acima dela. */
+:root {
+  --altura-menu: 5.5rem;
+}
+
+/* o conteúdo termina acima do menu inferior */
 .pb-seguro {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--altura-menu) + env(safe-area-inset-bottom) + 1.5rem);
+}
+
+/* barras de ação fixas (PDF / Enviar, Reabrir / Ver orçamento, Salvar): ficam acima do menu e do microfone */
+.barra-acao {
+  position: sticky;
+  bottom: calc(var(--altura-menu) + env(safe-area-inset-bottom) + 12px);
+}
+@media (min-width: 768px) {
+  .pb-seguro {
+    padding-bottom: 3rem;
+  }
+  .barra-acao {
+    bottom: 1rem;
+  }
 }
 
 @media print {

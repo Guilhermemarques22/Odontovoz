@@ -188,3 +188,37 @@ test.describe('sem rolagem horizontal', () => {
     await semOverflowHorizontal(page);
   });
 });
+
+test.describe('celular: barras e odontograma', () => {
+  /** A barra de ação fica inteira acima do botão redondo do microfone. */
+  async function barraAcimaDoMenu(page: Page) {
+    if ((page.viewportSize()?.width ?? 1000) >= 768) return;
+    const barra = page.locator('.barra-acao').filter({ visible: true }).first();
+    const mic = page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Nova consulta' });
+    const b = (await barra.boundingBox())!;
+    const m = (await mic.boundingBox())!;
+    expect(b.y + b.height).toBeLessThanOrEqual(m.y + 1);
+  }
+
+  test('barras acima do microfone e odontograma sem rolagem lateral', async ({ page }) => {
+    await onboarding(page);
+    await consultaDigitada(page);
+    await confirmarIncertos(page);
+    await page.getByRole('button', { name: 'Aprovar prontuário' }).click();
+    const od = page.getByRole('group', { name: 'Odontograma' }).filter({ visible: true });
+    await expect(od).toHaveCount(1);
+    const caixa = (await od.boundingBox())!;
+    expect(caixa.x).toBeGreaterThanOrEqual(0);
+    expect(caixa.x + caixa.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await semOverflowHorizontal(page);
+    if (process.env.PRINTS) await od.screenshot({ path: `${process.env.PRINTS}/odontograma-${test.info().project.name}.png` });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await barraAcimaDoMenu(page);
+    if (process.env.PRINTS) await page.screenshot({ path: `${process.env.PRINTS}/consulta-${test.info().project.name}.png`, fullPage: false });
+    await page.getByRole('button', { name: 'Gerar orçamento' }).click();
+    await expect(page.getByRole('heading', { name: 'Orçamento', exact: true })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await barraAcimaDoMenu(page);
+    if (process.env.PRINTS) await page.screenshot({ path: `${process.env.PRINTS}/orcamento-${test.info().project.name}.png`, fullPage: false });
+  });
+});

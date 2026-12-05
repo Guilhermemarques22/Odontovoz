@@ -92,14 +92,15 @@ function Dente({ n, e, aoTocar, superior }: { n: number; e?: EstadoDente; aoToca
   );
 }
 
-function Fileira({ dentes, od, superior, aoTocar, y }: { dentes: number[]; od: Od; superior: boolean; aoTocar?: (n: number) => void; y: number }) {
+function Fileira({ dentes, od, superior, aoTocar, y, capacidade }: { dentes: number[]; od: Od; superior: boolean; aoTocar?: (n: number) => void; y: number; capacidade: number }) {
   const gap = 6;
+  const meio = capacidade === 16 ? 8 : 0; // espaço entre os lados direito e esquerdo
   const largura = dentes.length * (T + gap);
-  const x0 = (16 * (T + gap) - largura) / 2;
+  const x0 = (capacidade * (T + gap) - largura) / 2;
   return (
     <g transform={`translate(${x0 + 8}, ${y})`}>
       {dentes.map((n, k) => (
-        <g key={n} transform={`translate(${k * (T + gap) + (k >= dentes.length / 2 ? 8 : 0)}, 0)`}>
+        <g key={n} transform={`translate(${k * (T + gap) + (k >= dentes.length / 2 ? meio : 0)}, 0)`}>
           <Dente n={n} e={od[n]} superior={superior} aoTocar={aoTocar ? () => aoTocar(n) : undefined} />
         </g>
       ))}
@@ -107,26 +108,45 @@ function Fileira({ dentes, od, superior, aoTocar, y }: { dentes: number[]; od: O
   );
 }
 
+type Linha = { dentes: number[]; sup: boolean };
+
+/** Desenho do odontograma. "capacidade" = quantos dentes cabem numa fileira (16 no computador, 8 no celular). */
+function Desenho({ linhas, capacidade, valor, aoTocar, className }: { linhas: Linha[]; capacidade: number; valor: Od; aoTocar?: (n: number) => void; className?: string }) {
+  const larg = capacidade * (T + 6) + 24;
+  const altLinha = T + 34;
+  const alt = linhas.length * altLinha + 20;
+  const metadeSup = linhas.filter((l) => l.sup).length;
+  return (
+    <svg viewBox={`0 0 ${larg} ${alt}`} className={className} role="group" aria-label="Odontograma">
+      {capacidade === 16 && <line x1={larg / 2} y1={4} x2={larg / 2} y2={alt - 4} stroke="#dbe6e6" strokeWidth={1.5} />}
+      <line x1={8} y1={20 + metadeSup * altLinha - 12} x2={larg - 8} y2={20 + metadeSup * altLinha - 12} stroke="#dbe6e6" strokeWidth={1.5} />
+      {linhas.map((l, k) => (
+        <Fileira key={k} dentes={l.dentes} od={valor} superior={l.sup} capacidade={capacidade} y={20 + k * altLinha + (l.sup ? 0 : 10)} aoTocar={aoTocar} />
+      ))}
+    </svg>
+  );
+}
+
 export function Odontograma({ valor, aoMudar, denticao = 'permanente', className, legenda = true }: { valor: Od; aoMudar?: (od: Od) => void; denticao?: 'permanente' | 'mista' | 'decidua'; className?: string; legenda?: boolean }) {
   const [editando, setEditando] = useState<number | null>(null);
-  const linhas: { dentes: number[]; sup: boolean }[] = [];
+  const linhas: Linha[] = [];
   if (denticao !== 'decidua') linhas.push({ dentes: PERMANENTES_SUP, sup: true });
   if (denticao !== 'permanente') linhas.push({ dentes: DECIDUOS_SUP, sup: true }, { dentes: DECIDUOS_INF, sup: false });
   if (denticao !== 'decidua') linhas.push({ dentes: PERMANENTES_INF, sup: false });
-  const larg = 16 * (T + 6) + 24;
-  const altLinha = T + 34;
-  const alt = linhas.length * altLinha + 20;
+  // No celular, cada arcada quebra em duas fileiras (lado direito e lado esquerdo do paciente): nada rola para o lado.
+  const metade = (l: Linha): Linha[] => {
+    const m = Math.ceil(l.dentes.length / 2);
+    return [
+      { dentes: l.dentes.slice(0, m), sup: l.sup },
+      { dentes: l.dentes.slice(m), sup: l.sup },
+    ];
+  };
+  const linhasCelular = linhas.flatMap(metade);
+  const tocar = aoMudar ? setEditando : undefined;
   return (
     <div className={className}>
-      <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${larg} ${alt}`} className="mx-auto w-full min-w-[560px] max-w-3xl" role="group" aria-label="Odontograma">
-          <line x1={larg / 2} y1={4} x2={larg / 2} y2={alt - 4} stroke="#dbe6e6" strokeWidth={1.5} />
-          <line x1={8} y1={(alt + 4) / 2} x2={larg - 8} y2={(alt + 4) / 2} stroke="#dbe6e6" strokeWidth={1.5} />
-          {linhas.map((l, k) => (
-            <Fileira key={k} dentes={l.dentes} od={valor} superior={l.sup} y={20 + k * altLinha + (l.sup ? 0 : 10)} aoTocar={aoMudar ? setEditando : undefined} />
-          ))}
-        </svg>
-      </div>
+      <Desenho linhas={linhas} capacidade={16} valor={valor} aoTocar={tocar} className="mx-auto hidden w-full max-w-3xl md:block" />
+      <Desenho linhas={linhasCelular} capacidade={8} valor={valor} aoTocar={tocar} className="mx-auto block w-full max-w-md md:hidden" />
       {legenda && <Legenda />}
       {aoMudar && editando !== null && (
         <EditorDente

@@ -55,7 +55,7 @@ export function Layout() {
           </div>
         </header>
         <AvisoAtualizacao />
-        <main className="pb-seguro mx-auto max-w-5xl px-4 pt-5 md:px-8 md:pt-8 md:pb-12">
+        <main className="pb-seguro mx-auto max-w-5xl px-4 pt-5 md:px-8 md:pt-8">
           <Outlet />
         </main>
       </div>

@@ -276,7 +276,7 @@ export function Revisao() {
         </Cartao>
       </fieldset>
 
-      <div className="sticky bottom-20 z-10 flex flex-col gap-2 rounded-2xl border border-linha bg-white/95 p-3 shadow-lg backdrop-blur md:bottom-4">
+      <div className="barra-acao z-10 flex flex-col gap-2 rounded-2xl border border-linha bg-white/95 p-3 shadow-lg backdrop-blur">
         {!aprovada ? (
           <>
             {incertos > 0 && <p className="text-center text-sm text-amber-900">Confira {incertos} item(ns) em amarelo para poder aprovar.</p>}
