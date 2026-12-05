@@ -156,7 +156,7 @@ function MoverPara({ o, p, aoMover }: { o: Orcamento; p?: Paciente; aoMover: (o:
         type="button"
         disabled={destino === o.etapa}
         onClick={() => (aoMover(o, destino), setDestino(o.etapa))}
-        className="min-h-11 rounded-lg bg-petroleo-700 px-3 text-sm font-semibold text-white disabled:opacity-40"
+        className="min-h-11 rounded-full bg-[#0F5C63] px-4 text-sm font-semibold text-white hover:bg-[#0B474D] disabled:opacity-40"
       >
         Mover
       </button>

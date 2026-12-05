@@ -80,7 +80,7 @@ export function TelaPin() {
             <button onClick={() => tecla('0')} className="min-h-18 rounded-2xl border border-linha bg-white text-2xl font-semibold active:bg-petroleo-50">
               0
             </button>
-            <button onClick={() => void tentar(pin)} disabled={pin.length < 4 || verificando || espera > 0} className="min-h-18 rounded-2xl bg-petroleo-700 text-lg font-semibold text-white disabled:opacity-40">
+            <button onClick={() => void tentar(pin)} disabled={pin.length < 4 || verificando || espera > 0} className="min-h-18 rounded-full bg-[#0F5C63] hover:bg-[#0B474D] text-lg font-semibold text-white disabled:opacity-40">
               {verificando ? '…' : 'Entrar'}
             </button>
           </div>

@@ -32,7 +32,7 @@ export async function avisarPendencias(quantidade: number, agora = Date.now()) {
   const ultimo = (await db.meta.get('ultimoAviso'))?.valor as number | undefined;
   if (ultimo && inicioDoDia(ultimo) === inicioDoDia(agora)) return;
   await db.meta.put({ chave: 'ultimoAviso', valor: agora });
-  const titulo = 'OdontoVoz';
+  const titulo = 'Oclusia';
   const opcoes: NotificationOptions = {
     body: quantidade === 1 ? '1 paciente para acompanhar hoje.' : `${quantidade} pacientes para acompanhar hoje.`,
     tag: 'odontovoz-hoje',

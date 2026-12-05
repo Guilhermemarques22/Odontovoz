@@ -38,7 +38,7 @@ export default function Painel() {
             variante="secundario"
             tamanho="sm"
             disabled={!dados.os.length}
-            onClick={() => baixarArquivo(new Blob([gerarCsv(dados.os, dados.ps)], { type: 'text/csv;charset=utf-8' }), `odontovoz-orcamentos-${new Date().toISOString().slice(0, 10)}.csv`)}
+            onClick={() => baixarArquivo(new Blob([gerarCsv(dados.os, dados.ps)], { type: 'text/csv;charset=utf-8' }), `oclusia-orcamentos-${new Date().toISOString().slice(0, 10)}.csv`)}
           >
             <Download className="size-4" /> Exportar CSV
           </Botao>

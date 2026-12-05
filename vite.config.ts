@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { resolve } from 'node:path';
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
 /**
@@ -32,8 +33,52 @@ function semTelemetriaMediapipe(): Plugin {
   };
 }
 
-// No GitHub Pages o site fica em /odontovoz/. Em outra hospedagem, use BASE=/ npm run build
-const base = process.env.BASE ?? '/odontovoz/';
+/**
+ * A página de venda (pasta landing/) é HTML puro, sem o pacote do app. Depois do build ela é copiada
+ * para a raiz do site (dist/), e o app fica em dist/app/. Também cria:
+ * - o/index.html: os links de orçamento enviados antes da mudança (…/o/#…) continuam abrindo;
+ * - sw.js: desliga o service worker antigo, que ficava na raiz e mostraria o app no lugar da página
+ *   de venda. Os dados (IndexedDB) não são tocados: o endereço é o mesmo, então continuam lá.
+ */
+function paginaDeVenda(): Plugin {
+  const dist = resolve(import.meta.dirname, 'dist');
+  return {
+    name: 'oclusia-pagina-de-venda',
+    apply: 'build',
+    buildStart() {
+      rmSync(dist, { recursive: true, force: true });
+    },
+    closeBundle() {
+      cpSync(resolve(import.meta.dirname, 'landing'), dist, { recursive: true });
+      mkdirSync(resolve(dist, 'o'), { recursive: true });
+      writeFileSync(
+        resolve(dist, 'o/index.html'),
+        `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>Seu orçamento</title>` +
+          `<script>location.replace('../app/o/' + location.search + location.hash)</script></head>` +
+          `<body><p><a href="../app/o/">Abrir o orçamento</a></p></body></html>`,
+      );
+      writeFileSync(
+        resolve(dist, 'sw.js'),
+        `/* Desliga o service worker antigo (de quando o app ficava na raiz). O app agora usa o de app/. */
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const escopo = self.registration.scope;
+    for (const nome of await caches.keys()) if (nome.startsWith('workbox-precache') && nome.endsWith(escopo)) await caches.delete(nome);
+    await self.registration.unregister();
+    for (const j of await self.clients.matchAll({ type: 'window' })) j.navigate(j.url);
+  })());
+});
+`,
+      );
+    },
+  };
+}
+
+// No GitHub Pages o site fica em /odontovoz/ (página de venda) e o app em /odontovoz/app/.
+// Em outra hospedagem, use BASE=/ npm run build
+const raiz = process.env.BASE ?? '/odontovoz/';
+const base = `${raiz}app/`;
 
 export default defineConfig({
   base,
@@ -43,6 +88,7 @@ export default defineConfig({
   optimizeDeps: { exclude: ['@mediapipe/tasks-vision'] },
   build: {
     target: 'es2022',
+    outDir: 'dist/app',
     rollupOptions: {
       input: {
         app: resolve(import.meta.dirname, 'index.html'),
@@ -55,16 +101,17 @@ export default defineConfig({
     },
   },
   plugins: [
+    paginaDeVenda(),
     semTelemetriaMediapipe(),
     react(),
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'OdontoVoz',
-        short_name: 'OdontoVoz',
-        description: 'Prontuário por voz e orçamentos para dentistas. Seus dados ficam só no seu aparelho.',
+        name: 'Oclusia',
+        short_name: 'Oclusia',
+        description: 'Prontuário e orçamento por voz para dentistas',
         lang: 'pt-BR',
         theme_color: '#0f5c63',
         background_color: '#f6f9f9',
@@ -74,7 +121,7 @@ export default defineConfig({
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

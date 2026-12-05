@@ -1,11 +1,12 @@
-# OdontoVoz
+# Oclusia
 
 **O dentista fala, o app organiza o prontuário e prepara o orçamento para o WhatsApp.**
 Sem servidor, sem mensalidade de IA: tudo roda no navegador, e **os dados dos pacientes ficam só no aparelho do dentista**.
 
 > ⚠️ A IA **não faz diagnóstico**. Ela só organiza o que o dentista falou. Tudo é rascunho até o dentista revisar e aprovar.
 
-App publicado: **https://guilhermemarques22.github.io/odontovoz/**
+Página de venda: **https://guilhermemarques22.github.io/Odontovoz/**
+App: **https://guilhermemarques22.github.io/Odontovoz/app/** (os dados de quem já usava continuam: o endereço é o mesmo site)
 
 ---
 
@@ -58,16 +59,18 @@ Precisa do Node.js 22 ou mais novo.
 
 ```bash
 npm install
-npm run dev        # abre em http://localhost:5173/odontovoz/
+npm run dev        # abre o app em http://localhost:5173/odontovoz/app/
 npm test           # testes automáticos (leitor de fala, orçamento, criptografia, backup)
 npm run e2e        # testes de ponta a ponta no Playwright (celular e computador)
-npm run build      # gera o site estático na pasta dist/
+npm run build      # gera o site estático em dist/ (página de venda na raiz, app em dist/app/)
+node scripts/servir.mjs  # serve dist/ como no GitHub Pages, em http://localhost:4173/odontovoz/
 ```
 
 ## Como publicar
 
 - **GitHub Pages (automático):** todo push na branch `main` roda os testes e publica o site (`.github/workflows/publicar.yml`). Em *Settings → Pages*, a origem deve estar como **GitHub Actions**.
 - **Outra hospedagem estática** (Cloudflare Pages, Netlify etc.): rode `BASE=/ npm run build` e publique a pasta `dist/`.
+- **Página de venda**: fica em `landing/` (HTML puro, sem o app). Os números da turma (vagas, data, WhatsApp, endereço do formulário) ficam em constantes no começo do `<script>` de `landing/index.html`.
 
 ## Como funciona a privacidade
 
@@ -93,7 +96,7 @@ npm run build      # gera o site estático na pasta dist/
 - **Leitor de fala:** entende o jeito mais comum de ditar ("o 36 tem cárie na oclusal, vamos fazer resina"). Frases ambíguas saem marcadas como incertas para o dentista conferir. Ele não deduz procedimentos que não foram falados.
 - **Avisos (notificações):** sem servidor não existe aviso "agendado". O app avisa quando é aberto (ou volta para a tela) e há pacientes para acompanhar, e mostra o número no ícone quando o celular permite. No iPhone, só funciona com o app instalado na tela inicial.
 - **Funil:** o app não sabe sozinho se o paciente leu, respondeu ou pagou. As etapas e os números do painel dependem do dentista tocar em "Respondeu", "Aceitou" ou "Recusou".
-- **Prévia do sorriso:** é uma ilustração. O app acha a boca na foto e clareia a cor dos pixels claros dentro dela. Não mede a cor real dos dentes, não corrige dente torto, quebrado ou faltando, e não prevê o resultado do clareamento. Funciona melhor com foto de frente, boa luz e sorriso mostrando os dentes. Na primeira vez carrega ~15 MB (motor) + ~3,6 MB (modelo do rosto), que já vêm no app; não usa internet de terceiros. A biblioteca original do Google (MediaPipe) manda estatísticas de uso a cada minuto; o OdontoVoz desliga esse envio no build (`vite.config.ts`) e a política de segurança da página (`connect-src`) só deixa o app falar com o próprio site e com os repositórios públicos dos modelos de IA (Hugging Face e GitHub).
+- **Prévia do sorriso:** é uma ilustração. O app acha a boca na foto e clareia a cor dos pixels claros dentro dela. Não mede a cor real dos dentes, não corrige dente torto, quebrado ou faltando, e não prevê o resultado do clareamento. Funciona melhor com foto de frente, boa luz e sorriso mostrando os dentes. Na primeira vez carrega ~15 MB (motor) + ~3,6 MB (modelo do rosto), que já vêm no app; não usa internet de terceiros. A biblioteca original do Google (MediaPipe) manda estatísticas de uso a cada minuto; a Oclusia desliga esse envio no build (`vite.config.ts`) e a política de segurança da página (`connect-src`) só deixa o app falar com o próprio site e com os repositórios públicos dos modelos de IA (Hugging Face e GitHub).
 - **Imagem para o paciente:** vai pelo menu de compartilhar do celular (WhatsApp), não pelo link, porque uma foto não cabe no link sem servidor. No computador, a imagem é baixada para o dentista enviar.
 - **Normas do CFO:** o prontuário precisa ser guardado por um tempo mínimo. Por isso, fazer backup é responsabilidade do dentista.
 

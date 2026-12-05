@@ -164,7 +164,7 @@ function AbaPrecos() {
             ))}
         </Cartao>
       ))}
-      <div className="sticky bottom-20 flex items-center gap-3 rounded-2xl border border-linha bg-white/95 p-3 shadow-lg md:bottom-4">
+      <div className="barra-acao flex items-center gap-3 rounded-2xl border border-linha bg-white/95 p-3 shadow-lg">
         <Botao tamanho="lg" className="flex-1" onClick={async () => (await config.salvarPrecos(ps), setSalvo(Date.now()))}>
           Salvar tabela
         </Botao>
@@ -436,7 +436,7 @@ function AbaSeguranca() {
           onClick={async () => {
             setOcupado(true);
             const b = await gerarBackup(senha);
-            baixarArquivo(b, `odontovoz-backup-${new Date().toISOString().slice(0, 10)}.odontovoz`);
+            baixarArquivo(b, `oclusia-backup-${new Date().toISOString().slice(0, 10)}.odontovoz`);
             setOcupado(false);
             setMsg('Backup gerado. Guarde o arquivo e a senha em lugares diferentes.');
           }}
@@ -500,7 +500,7 @@ function AbaSeguranca() {
           Apagar tudo
         </Botao>
       </Cartao>
-      <p className="text-center text-xs text-suave">OdontoVoz · código aberto (licença MIT) · sem servidor, sem mensalidade de IA</p>
+      <p className="text-center text-xs text-suave">Oclusia · seus dados ficam neste aparelho</p>
     </div>
   );
 }

@@ -22,7 +22,7 @@ export function Layout() {
       {/* barra lateral (tablet/computador) */}
       <aside className="nao-imprimir sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-linha bg-white px-3 py-5 md:flex">
         <Marca />
-        <button onClick={() => nav('/consulta/nova')} className="mt-6 mb-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-petroleo-700 text-lg font-semibold text-white shadow-sm hover:bg-petroleo-800">
+        <button onClick={() => nav('/consulta/nova')} className="mt-6 mb-4 flex min-h-14 items-center justify-center gap-2 rounded-full bg-[#0F5C63] text-lg font-semibold text-white shadow-sm hover:bg-petroleo-800">
           <Mic className="size-5" /> Nova consulta
         </button>
         <nav className="flex flex-col gap-1" aria-label="Menu principal">
@@ -55,7 +55,7 @@ export function Layout() {
           </div>
         </header>
         <AvisoAtualizacao />
-        <main className="pb-seguro mx-auto max-w-5xl px-4 pt-5 md:px-8 md:pt-8 md:pb-12">
+        <main className="pb-seguro mx-auto max-w-5xl px-4 pt-5 md:px-8 md:pt-8">
           <Outlet />
         </main>
       </div>
@@ -93,7 +93,7 @@ export function Marca() {
   return (
     <div className="flex items-center gap-2">
       <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-8" />
-      <span className="titulo-display text-xl font-semibold text-petroleo-900">OdontoVoz</span>
+      <span className="titulo-display text-xl font-semibold tracking-[-0.03em] text-petroleo-900">oclusia</span>
     </div>
   );
 }
