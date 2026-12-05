@@ -157,7 +157,7 @@ export function Revisao() {
         </Cartao>
       )}
 
-      <fieldset disabled={aprovada} className="flex min-w-0 flex-col gap-5">
+      <fieldset disabled={aprovada || iaRodando} aria-busy={iaRodando} className="flex min-w-0 flex-col gap-5">
         <Cartao className="flex flex-col gap-4 p-4">
           <h2 className="text-lg font-semibold">Prontuário</h2>
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -236,6 +236,31 @@ function BotaoConferir({ aoConferir }: { aoConferir: () => void }) {
   );
 }
 
+/** Campo de dente: aceita digitar tecla a tecla e só confirma números FDI válidos. */
+function CampoDente({ dente, aoMudar }: { dente?: number; aoMudar: (d: number | undefined) => void }) {
+  const [texto, setTexto] = useState(dente?.toString() ?? '');
+  useEffect(() => setTexto(dente?.toString() ?? ''), [dente]);
+  const invalido = texto !== '' && !ehFDIValido(+texto);
+  return (
+    <Entrada
+      aria-label="Dente"
+      aria-invalid={invalido}
+      inputMode="numeric"
+      maxLength={2}
+      placeholder="Dente"
+      className={invalido ? 'border-red-400' : undefined}
+      value={texto}
+      onChange={(e) => {
+        const v = e.target.value.replace(/\D/g, '').slice(0, 2);
+        setTexto(v);
+        if (v === '') aoMudar(undefined);
+        else if (ehFDIValido(+v)) aoMudar(+v);
+      }}
+      onBlur={() => invalido && setTexto(dente?.toString() ?? '')}
+    />
+  );
+}
+
 function ListaAchados({ achados, aoMudar }: { achados: Achado[]; aoMudar: (a: Achado[]) => void }) {
   const mudar = (i: number, m: Partial<Achado>) => aoMudar(achados.map((a, k) => (k === i ? { ...a, ...m } : a)));
   return (
@@ -244,7 +269,7 @@ function ListaAchados({ achados, aoMudar }: { achados: Achado[]; aoMudar: (a: Ac
       {achados.map((a, i) => (
         <div key={a.id} className={cn('rounded-xl border p-3', a.incerto ? 'border-incerto-borda bg-incerto' : 'border-linha')}>
           <div className="grid grid-cols-[4.5rem_1fr_5rem_auto] gap-2">
-            <Entrada aria-label="Dente" inputMode="numeric" placeholder="Dente" value={a.dente ?? ''} onChange={(e) => mudar(i, { dente: ehFDIValido(+e.target.value) ? +e.target.value : e.target.value ? a.dente : undefined })} />
+            <CampoDente dente={a.dente} aoMudar={(d) => mudar(i, { dente: d })} />
             <Selecao aria-label="Condição" value={a.condicao} onChange={(e) => mudar(i, { condicao: e.target.value as CondicaoKey })}>
               {Object.entries(ROTULO_CONDICAO).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -290,7 +315,7 @@ function ListaItens({ itens, aoMudar, semPrioridade }: { itens: ItemPlano[]; aoM
                 </option>
               ))}
             </Selecao>
-            <Entrada aria-label="Dente" inputMode="numeric" placeholder="Dente" value={it.dente ?? ''} onChange={(e) => mudar(i, { dente: ehFDIValido(+e.target.value) ? +e.target.value : e.target.value ? it.dente : undefined })} />
+            <CampoDente dente={it.dente} aoMudar={(d) => mudar(i, { dente: d })} />
             <Entrada aria-label="Faces" placeholder="Faces" value={it.faces.join('')} onChange={(e) => mudar(i, { faces: lerFaces(e.target.value) })} />
             {!semPrioridade && (
               <Selecao aria-label="Prioridade" value={it.prioridade} onChange={(e) => mudar(i, { prioridade: e.target.value as Prioridade })}>

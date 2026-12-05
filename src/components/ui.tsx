@@ -26,11 +26,11 @@ const VARIANTES: Record<Variante, string> = {
   secundario: 'bg-white text-petroleo-800 border border-petroleo-200 hover:bg-petroleo-50',
   fantasma: 'text-petroleo-800 hover:bg-petroleo-50',
   perigo: 'bg-white text-red-700 border border-red-200 hover:bg-red-50',
-  sucesso: 'bg-emerald-600 text-white hover:bg-emerald-700',
-  whats: 'bg-[#1f9d55] text-white hover:bg-[#188046] shadow-sm',
+  sucesso: 'bg-emerald-700 text-white hover:bg-emerald-800',
+  whats: 'bg-[#157a41] text-white hover:bg-[#106134] shadow-sm',
 };
 const TAMANHOS: Record<Tamanho, string> = {
-  sm: 'min-h-9 px-3 text-sm rounded-lg gap-1.5',
+  sm: 'min-h-11 px-3 text-sm rounded-lg gap-1.5',
   md: 'min-h-12 px-4 text-base rounded-xl gap-2',
   lg: 'min-h-14 px-5 text-lg rounded-2xl gap-2.5',
   xl: 'min-h-20 px-6 text-xl rounded-3xl gap-3',
@@ -76,7 +76,7 @@ export function Campo({ rotulo, dica, erro, children, id }: { rotulo: string; di
 }
 
 const baseInput =
-  'w-full min-h-12 rounded-xl border border-linha bg-white px-3.5 text-base text-tinta placeholder:text-suave/70 focus:border-petroleo-500 focus:outline-none focus:ring-2 focus:ring-petroleo-200';
+  'w-full min-h-12 rounded-xl border border-linha bg-white px-3.5 text-base text-tinta placeholder:text-suave focus:border-petroleo-500 focus:outline-none focus:ring-2 focus:ring-petroleo-200';
 
 export const Entrada = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Entrada({ className, ...p }, ref) {
   return <input ref={ref} className={cn(baseInput, className)} {...p} />;
@@ -155,7 +155,6 @@ export function Modal({ aberto, aoFechar, titulo, children, rodape }: { aberto: 
     <dialog
       ref={ref}
       onClose={aoFechar}
-      onCancel={aoFechar}
       aria-labelledby={idTitulo}
       className="m-auto w-[min(34rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-2rem)] rounded-3xl border border-linha bg-white p-0 text-tinta shadow-2xl"
     >
@@ -163,7 +162,7 @@ export function Modal({ aberto, aoFechar, titulo, children, rodape }: { aberto: 
         <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
           <div className="flex items-center justify-between border-b border-linha px-5 py-4">
             <h2 id={idTitulo} className="text-lg font-semibold">{titulo}</h2>
-            <button onClick={aoFechar} className="rounded-full p-2 hover:bg-petroleo-50" aria-label="Fechar">
+            <button onClick={aoFechar} className="grid size-11 place-items-center rounded-full hover:bg-petroleo-50" aria-label="Fechar">
               <X className="size-5" />
             </button>
           </div>
@@ -185,12 +184,12 @@ export function Vazio({ titulo, children, icone }: { titulo: string; children?: 
   );
 }
 
-export function Caixa({ marcado, aoMudar, children, id, obrigatorio }: { marcado: boolean; aoMudar: (v: boolean) => void; children: ReactNode; id?: string; obrigatorio?: boolean }) {
+export function Caixa({ marcado, aoMudar, children, id, obrigatorio, desativado }: { marcado: boolean; aoMudar: (v: boolean) => void; children: ReactNode; id?: string; obrigatorio?: boolean; desativado?: boolean }) {
   const auto = useId();
   const i = id ?? auto;
   return (
-    <label htmlFor={i} className={cn('flex cursor-pointer items-start gap-3 rounded-xl border p-3.5', marcado ? 'border-petroleo-400 bg-petroleo-50' : 'border-linha bg-white')}>
-      <input id={i} type="checkbox" checked={marcado} onChange={(e) => aoMudar(e.target.checked)} required={obrigatorio} className="mt-0.5 size-6 shrink-0 accent-petroleo-700" />
+    <label htmlFor={i} className={cn('flex cursor-pointer items-start gap-3 rounded-xl border p-3.5', desativado && 'cursor-default opacity-80', marcado ? 'border-petroleo-400 bg-petroleo-50' : 'border-linha bg-white')}>
+      <input id={i} type="checkbox" checked={marcado} onChange={(e) => aoMudar(e.target.checked)} required={obrigatorio} disabled={desativado} className="mt-0.5 size-6 shrink-0 accent-petroleo-700" />
       <span className="text-[0.95rem] leading-snug">{children}</span>
     </label>
   );

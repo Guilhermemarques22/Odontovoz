@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Botao, Entrada, Modal, cn } from './ui';
+import { Botao, Caixa, Entrada, Modal, cn } from './ui';
 import { ROTULO_MOTIVO } from '@/lib/rotulos';
 import type { MotivoRecusa as M } from '@/lib/tipos';
 
-export function ModalMotivoRecusa({ aberto, aoFechar, aoConfirmar }: { aberto: boolean; aoFechar: () => void; aoConfirmar: (m: M, texto?: string) => void }) {
+export function ModalMotivoRecusa({ aberto, aoFechar, aoConfirmar }: { aberto: boolean; aoFechar: () => void; aoConfirmar: (m: M, texto?: string, naoContatar?: boolean) => void }) {
   const [m, setM] = useState<M | null>(null);
   const [texto, setTexto] = useState('');
+  const [parar, setParar] = useState(false);
   return (
     <Modal
       aberto={aberto}
@@ -16,7 +17,7 @@ export function ModalMotivoRecusa({ aberto, aoFechar, aoConfirmar }: { aberto: b
           <Botao variante="secundario" onClick={aoFechar}>
             Cancelar
           </Botao>
-          <Botao variante="perigo" disabled={!m} onClick={() => m && aoConfirmar(m, texto || undefined)}>
+          <Botao variante="perigo" disabled={!m} onClick={() => m && aoConfirmar(m, texto || undefined, parar)}>
             Marcar como recusado
           </Botao>
         </>
@@ -31,6 +32,11 @@ export function ModalMotivoRecusa({ aberto, aoFechar, aoConfirmar }: { aberto: b
         ))}
       </div>
       <Entrada className="mt-3" placeholder="Detalhe (opcional)" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Detalhe do motivo" />
+      <div className="mt-3">
+        <Caixa marcado={parar} aoMudar={setParar}>
+          <strong>O paciente pediu para não receber mais mensagens.</strong> O app deixa de sugerir contato com ele.
+        </Caixa>
+      </div>
     </Modal>
   );
 }

@@ -1,5 +1,6 @@
 import LZString from 'lz-string';
 import { z } from 'zod';
+import { ehFDIValido } from '../parser/dentes';
 import { CATALOGO_POR_ID } from '../catalogo';
 import type { Clinica, Orcamento, Paciente, ProcedimentoPreco } from '../tipos';
 import { calcularTotais, validadeAte } from './calculo';
@@ -27,7 +28,7 @@ export const EsquemaPublico = z.object({
         k: z.string().max(60), // id do procedimento no catálogo
         n: z.string().max(120).optional(), // nome simples personalizado
         e: z.string().max(400).optional(), // explicação personalizada
-        d: z.number().int().optional(), // dente
+        d: z.number().int().refine(ehFDIValido).optional(), // dente
         f: z.string().max(7).optional(), // faces
         q: z.number().int().min(1).max(99),
         v: z.number().int().min(0), // centavos (unitário)

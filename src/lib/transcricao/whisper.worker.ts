@@ -6,8 +6,12 @@
  */
 import { pipeline, env, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 
+// O motor (wasm) vem do próprio app, não de um CDN externo: o único download de fora é o modelo, do Hugging Face.
+import motorWasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url';
+
 env.allowLocalModels = false;
 env.useBrowserCache = true;
+if (env.backends.onnx?.wasm) env.backends.onnx.wasm.wasmPaths = { wasm: new URL(motorWasm, self.location.href).href };
 
 type Msg =
   | { tipo: 'carregar'; modelo: string; webgpu: boolean }

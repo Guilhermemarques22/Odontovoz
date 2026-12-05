@@ -38,6 +38,10 @@ describe('orçamento', () => {
   it('lê valores em reais', () => {
     expect(lerReais('1.234,56')).toBe(123456);
     expect(lerReais('R$ 80')).toBe(8000);
+    expect(lerReais('1.500')).toBe(150000);
+    expect(lerReais('12.000')).toBe(1200000);
+    expect(lerReais('80.5')).toBe(8050);
+    expect(lerReais('1500')).toBe(150000);
     expect(lerReais('abc')).toBe(0);
   });
   it('link público: compacta, valida e minimiza dados pessoais', () => {

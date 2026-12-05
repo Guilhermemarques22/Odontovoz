@@ -18,7 +18,12 @@ export function formatarReais(centavos: number): string {
 export function lerReais(texto: string): number {
   const limpo = texto.replace(/[^\d,.-]/g, '');
   if (!limpo) return 0;
-  const normal = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo;
+  // Sem vírgula, "1.500" ou "12.000.000" são milhares; "80.5" segue como decimal.
+  const normal = limpo.includes(',')
+    ? limpo.replace(/\./g, '').replace(',', '.')
+    : /^\d{1,3}(\.\d{3})+$/.test(limpo)
+      ? limpo.replace(/\./g, '')
+      : limpo;
   const v = Math.round(parseFloat(normal) * 100);
   return Number.isFinite(v) && v > 0 ? v : 0;
 }

@@ -185,4 +185,13 @@ describe('transcrições de consulta', () => {
     });
     expect(r.plano.some((i) => i.dente === 26 && i.procedimento.startsWith('restauracao'))).toBe(true);
   });
+
+  it('21. coroa e clareamento sem material dito ficam incertos', () => {
+    const r = p('Vamos fazer coroa no 46. Clareamento.');
+    expect(item(r.plano, 46, 'coroa_ceramica')?.incerto).toBe(true);
+    expect(r.plano.find((i) => i.procedimento === 'clareamento_consultorio')?.incerto).toBe(true);
+    const r2 = p('Vamos fazer coroa de cerâmica no 46. Clareamento caseiro.');
+    expect(item(r2.plano, 46, 'coroa_ceramica')?.incerto).toBeFalsy();
+    expect(r2.plano.find((i) => i.procedimento === 'clareamento_caseiro')?.incerto).toBeFalsy();
+  });
 });

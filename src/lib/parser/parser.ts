@@ -218,11 +218,14 @@ function resolverProcedimento(ev: Evento, dente: number | undefined, nFaces: num
     case 'coroa':
       if (w.has('provisoria') || w.has('provisorio')) return { procedimento: 'coroa_provisoria' };
       if (w.has('implante')) return { procedimento: 'coroa_implante' };
-      return { procedimento: 'coroa_ceramica' };
+      if (w.has('ceramica') || w.has('porcelana') || w.has('zirconia')) return { procedimento: 'coroa_ceramica' };
+      return { procedimento: 'coroa_ceramica', incerto: 'material da coroa não informado' };
     case 'radiografia':
       return { procedimento: w.has('panoramica') ? 'radiografia_panoramica' : 'radiografia_periapical' };
     case 'clareamento':
-      return { procedimento: w.has('caseiro') || w.has('casa') || w.has('moldeira') ? 'clareamento_caseiro' : 'clareamento_consultorio' };
+      if (w.has('caseiro') || w.has('casa') || w.has('moldeira')) return { procedimento: 'clareamento_caseiro' };
+      if (w.has('consultorio')) return { procedimento: 'clareamento_consultorio' };
+      return { procedimento: 'clareamento_consultorio', incerto: 'tipo de clareamento não informado (caseiro ou no consultório)' };
     case 'faceta':
       if (w.has('porcelana') || w.has('ceramica') || w.has('lente') || w.has('lentes')) return { procedimento: 'faceta_porcelana' };
       if (w.has('resina')) return { procedimento: 'faceta_resina' };

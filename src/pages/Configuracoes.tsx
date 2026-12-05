@@ -15,7 +15,7 @@ import { ROTULO_CONDICAO } from '@/lib/rotulos';
 import { MODELOS_WHISPER, carregarWhisper, formatarMB, modeloEmCache, temWebGPU, type ModeloWhisper, type Progresso } from '@/lib/transcricao/whisper';
 import { reconhecimentoSuportado } from '@/lib/transcricao/navegador';
 import { MODELO_LLM, webgpuDisponivel } from '@/lib/ia-local/llm';
-import { apagarTudo, baixarArquivo, gerarBackup, restaurarBackup, ultimoBackup } from '@/lib/backup';
+import { apagarTudo, baixarArquivo, gerarBackup, pedirArmazenamentoPersistente, restaurarBackup, ultimoBackup } from '@/lib/backup';
 import { carregarDemonstracao } from '@/lib/demo/demo';
 import { UFS } from './BoasVindas';
 import type { Clinica, ProcedimentoPreco } from '@/lib/tipos';
@@ -361,6 +361,7 @@ function AbaTranscricao() {
 
 function AbaSeguranca() {
   const { dados: ultimo } = useCarregar(() => ultimoBackup());
+  const { dados: persistente } = useCarregar(() => pedirArmazenamentoPersistente());
   const [senha, setSenha] = useState('');
   const [senhaImp, setSenhaImp] = useState('');
   const [arquivo, setArquivo] = useState<File>();
@@ -374,6 +375,11 @@ function AbaSeguranca() {
       <Aviso tipo="alerta" titulo="Importante">
         Os dados ficam só neste aparelho. Se você limpar os dados do navegador, desinstalar o app ou perder o aparelho, <strong>tudo é apagado</strong> — a não ser que você tenha um backup.
       </Aviso>
+      {persistente === false && (
+        <Aviso tipo="incerto" titulo="O navegador pode apagar os dados sozinho">
+          Este navegador não garantiu guardar os dados para sempre (alguns apagam após dias sem uso ou quando falta espaço). Instale o app na tela inicial e faça backup com frequência.
+        </Aviso>
+      )}
       <Cartao className="flex flex-col gap-3 p-5">
         <h2 className="font-semibold">Fazer backup</h2>
         <p className="text-sm text-suave">Gera um arquivo criptografado. Guarde onde quiser (pendrive, e-mail, nuvem): sem a senha do backup, ninguém consegue abrir. {ultimo ? `Último backup: ${new Date(ultimo).toLocaleString('pt-BR')}.` : 'Você ainda não fez nenhum backup.'}</p>

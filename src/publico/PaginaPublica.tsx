@@ -147,6 +147,9 @@ export function PaginaPublica() {
         <p className="flex items-start gap-2 px-2 text-xs leading-relaxed text-suave">
           <ShieldCheck className="size-4 shrink-0" /> Este orçamento foi preparado por {d.c.n} e está sujeito a reavaliação na consulta. Esta página não guarda nenhum dado seu.
         </p>
+        <p className="px-2 text-xs leading-relaxed text-suave">
+          Os botões abaixo abrem conversa com o WhatsApp <strong className="whitespace-nowrap">{formatarFone(d.c.w)}</strong>. Confira se é o mesmo número que te enviou este link. A clínica nunca pede pagamento por esta página.
+        </p>
         <a href={msg(`Olá! Sou ${d.p}. Recebi o orçamento e, por enquanto, não tenho interesse. Obrigado(a)!`)} className="flex min-h-12 items-center justify-center gap-2 text-sm text-suave underline">
           <X className="size-4" /> Não tenho interesse agora
         </a>
@@ -157,11 +160,17 @@ export function PaginaPublica() {
           <a href={msg(`Olá! Sou ${d.p}. Tenho uma dúvida sobre o meu orçamento:`)} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-petroleo-200 bg-white font-semibold text-petroleo-800">
             <HelpCircle className="size-5" /> Tenho uma dúvida
           </a>
-          <a href={msg(`Olá! Sou ${d.p}. Vi o orçamento e quero agendar o tratamento. 😊`)} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#1f9d55] font-semibold text-white shadow">
+          <a href={msg(`Olá! Sou ${d.p}. Vi o orçamento e quero agendar o tratamento. 😊`)} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#157a41] font-semibold text-white shadow">
             <CalendarCheck className="size-5" /> Quero agendar
           </a>
         </div>
       </div>
     </div>
   );
+}
+
+/** 5511999990000 → +55 (11) 99999-0000 */
+function formatarFone(w: string): string {
+  const m = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(w);
+  return m ? `+55 (${m[1]}) ${m[2]}-${m[3]}` : `+${w}`;
 }

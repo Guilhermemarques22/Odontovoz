@@ -96,7 +96,37 @@ export async function desbloquear(pin: string): Promise<boolean> {
 }
 
 /** Troca o PIN: recriptografa todas as linhas com a nova chave. */
+/**
+ * Trava de escrita: enquanto o PIN é trocado, nenhuma gravação nova começa,
+ * e a troca espera as gravações em andamento terminarem. Assim nada é salvo com a chave antiga.
+ */
+let trava: Promise<void> | null = null;
+let emAndamento = 0;
+
+export async function comEscrita<T>(f: () => Promise<T>): Promise<T> {
+  while (trava) await trava;
+  emAndamento++;
+  try {
+    return await f();
+  } finally {
+    emAndamento--;
+  }
+}
+
 export async function trocarPin(pinAtual: string, novoPin: string): Promise<boolean> {
+  if (trava) return false;
+  let soltar!: () => void;
+  trava = new Promise<void>((r) => (soltar = r));
+  try {
+    while (emAndamento > 0) await new Promise((r) => setTimeout(r, 10));
+    return await trocarPinTravado(pinAtual, novoPin);
+  } finally {
+    trava = null;
+    soltar();
+  }
+}
+
+async function trocarPinTravado(pinAtual: string, novoPin: string): Promise<boolean> {
   const cofre = (await db.meta.get('cofre'))?.valor as Cofre | undefined;
   if (!cofre) return false;
   const antiga = await derivarChave(pinAtual, cofre.sal, cofre.iteracoes);

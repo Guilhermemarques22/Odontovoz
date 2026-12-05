@@ -90,7 +90,7 @@ export function BoasVindas() {
             <CampoTexto rotulo="PIN (4 a 6 números)" type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={(e) => (setPin(e.target.value), setErro(''))} className="text-center text-2xl tracking-[0.5em]" />
             <CampoTexto rotulo="Repita o PIN" type="password" inputMode="numeric" autoComplete="new-password" value={pin2} onChange={(e) => (setPin2(e.target.value), setErro(''))} className="text-center text-2xl tracking-[0.5em]" erro={erro} />
             <Aviso tipo="incerto" titulo="Guarde bem o seu PIN">
-              Não existe "esqueci o PIN": sem ele, os dados não podem ser abertos. Faça backups em Ajustes. Quer mais segurança? Use uma senha com 8 caracteres ou mais no lugar do PIN.
+              Não existe "esqueci o PIN": sem ele, os dados não podem ser abertos. Faça backups em Ajustes. Um PIN só de números protege contra curiosos, mas alguém com conhecimento técnico e o aparelho em mãos consegue descobri-lo. <strong>Recomendado:</strong> uma senha com 8 caracteres ou mais (letras e números) no lugar do PIN.
             </Aviso>
             <label className="flex items-center gap-3 text-sm">
               <input type="checkbox" className="size-5 accent-petroleo-700" checked={demo} onChange={(e) => setDemo(e.target.checked)} />

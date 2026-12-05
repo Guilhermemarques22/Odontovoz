@@ -57,7 +57,12 @@ function Dente({ n, e, aoTocar, superior }: { n: number; e?: EstadoDente; aoToca
       tabIndex={aoTocar ? 0 : undefined}
       aria-label={descricao}
       onClick={aoTocar}
-      onKeyDown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && aoTocar?.()}
+      onKeyDown={(ev) => {
+        if (aoTocar && (ev.key === 'Enter' || ev.key === ' ')) {
+          ev.preventDefault();
+          aoTocar();
+        }
+      }}
       className={cn(aoTocar && 'cursor-pointer focus:outline-none [&:focus>rect.foco]:stroke-petroleo-400')}
     >
       <title>{descricao}</title>

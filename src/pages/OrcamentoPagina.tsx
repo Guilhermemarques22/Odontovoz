@@ -28,9 +28,10 @@ export function OrcamentoPagina() {
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  // só pega do banco na primeira carga (ou ao trocar de orçamento): depois, o que vale é o que está na tela
   useEffect(() => {
-    if (dados?.o) setO(dados.o);
-  }, [dados?.o]);
+    if (dados?.o && (!o || o.id !== dados.o.id)) setO(dados.o);
+  }, [dados?.o, o]);
 
   if (carregando && !o) return null;
   if (!o || !dados?.p || !dados.cli) return <Vazio titulo="Orçamento não encontrado" />;
@@ -181,8 +182,9 @@ export function OrcamentoPagina() {
       <ModalMotivoRecusa
         aberto={recusar}
         aoFechar={() => setRecusar(false)}
-        aoConfirmar={(m, texto) => {
+        aoConfirmar={(m, texto, naoContatar) => {
           atualizar(mudarEtapa(o, 'recusado', { motivo: m, texto }), true);
+          if (naoContatar) void pacientes.salvar({ ...p, naoContatar: true });
           setRecusar(false);
         }}
       />
@@ -227,7 +229,7 @@ function ModalEnviar({ o, p: pac, cli, precos, aoFechar, aoEnviado }: { o: Orcam
     }),
   );
   const [copiado, setCopiado] = useState(false);
-  const semWhats = pac.whatsapp.replace(/\D/g, '').length < 10;
+  const semWhats = pac.whatsapp.replace(/\D/g, '').length < 10 || !!pac.naoContatar;
   return (
     <Modal
       aberto
@@ -254,14 +256,19 @@ function ModalEnviar({ o, p: pac, cli, precos, aoFechar, aoEnviado }: { o: Orcam
               aoEnviado();
               aoFechar();
             }}
-            className={cn('inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#1f9d55] px-4 font-semibold text-white', semWhats && 'pointer-events-none opacity-50')}
+            className={cn('inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#157a41] px-4 font-semibold text-white', semWhats && 'pointer-events-none opacity-50')}
           >
             <Send className="size-4" /> Abrir WhatsApp
           </a>
         </>
       }
     >
-      {semWhats && <Aviso tipo="incerto" className="mb-3">O paciente não tem WhatsApp cadastrado. Copie a mensagem ou cadastre o número.</Aviso>}
+      {pac.naoContatar && (
+        <Aviso tipo="alerta" className="mb-3">
+          Este paciente pediu para não receber mais mensagens. Se ele mesmo voltou a pedir o orçamento, desmarque isso na ficha dele antes de enviar.
+        </Aviso>
+      )}
+      {semWhats && !pac.naoContatar && <Aviso tipo="incerto" className="mb-3">O paciente não tem WhatsApp cadastrado. Copie a mensagem ou cadastre o número.</Aviso>}
       <label className="flex flex-col gap-1.5 text-sm font-semibold">
         Mensagem (você pode editar)
         <AreaTexto rows={9} value={texto} onChange={(e) => setTexto(e.target.value)} />

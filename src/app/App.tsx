@@ -12,6 +12,7 @@ import { Revisao } from '@/pages/Revisao';
 import { OrcamentoPagina } from '@/pages/OrcamentoPagina';
 import { Orcamentos } from '@/pages/Orcamentos';
 import { Configuracoes } from '@/pages/Configuracoes';
+import { pedirArmazenamentoPersistente } from '@/lib/backup';
 
 export function App() {
   const [estado, setEstado] = useState<'carregando' | 'novo' | 'bloqueado' | 'aberto'>('carregando');
@@ -32,6 +33,10 @@ export function App() {
       window.removeEventListener('keydown', atividade);
     };
   }, []);
+
+  useEffect(() => {
+    if (estado === 'aberto') void pedirArmazenamentoPersistente();
+  }, [estado]);
 
   if (estado === 'carregando') return <div className="grid min-h-dvh place-items-center text-suave">Carregando…</div>;
   if (estado === 'novo') return <BoasVindas />;

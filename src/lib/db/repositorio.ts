@@ -4,7 +4,7 @@ import type { Clinica, Consulta, Orcamento, Paciente, ProcedimentoPreco } from '
 import { tabelaInicial } from '../catalogo';
 import type { SinonimoUsuario } from '../parser/dicionario';
 import { db, type Linha } from './banco';
-import { chaveAtual } from './sessao';
+import { chaveAtual, comEscrita } from './sessao';
 
 // avisa as telas quando algo muda (para recarregar)
 const ouvintesDados = new Set<() => void>();
@@ -31,7 +31,7 @@ function repo<T extends { id: string }>(tabela: () => Table<Linha, string>, indi
   }
   return {
     async salvar(obj: T): Promise<T> {
-      await tabela().put(await selar(obj));
+      await comEscrita(async () => tabela().put(await selar(obj)));
       avisarMudanca();
       return obj;
     },
@@ -48,7 +48,7 @@ function repo<T extends { id: string }>(tabela: () => Table<Linha, string>, indi
       return Promise.all(ls.map(abrir));
     },
     async excluir(id: string) {
-      await tabela().delete(id);
+      await comEscrita(() => tabela().delete(id));
       avisarMudanca();
     },
     async contar() {

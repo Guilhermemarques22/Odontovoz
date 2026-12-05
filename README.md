@@ -55,7 +55,9 @@ npm run build      # gera o site estático na pasta dist/
 - **Bloqueio:** o app bloqueia sozinho após 15 minutos sem uso. Depois de 5 PINs errados, a espera entre tentativas vai aumentando.
 - **Áudio:** no modo Privado, o áudio é transcrito no aparelho e **descartado**, nunca é gravado no banco. No modo Rápido, o navegador envia o áudio ao serviço de voz dele (Google ou Apple), e o app avisa antes.
 - **Link do paciente:** leva só o primeiro nome, os procedimentos, os valores e os dados públicos da clínica. Não leva CPF, telefone do paciente, nascimento, anamnese nem achados. O que vem depois do `#` não é enviado a nenhum servidor.
-- **O que é baixado da internet:** só os modelos de IA (Whisper, do Hugging Face, e o modelo do WebLLM), e só quando o dentista pede. Nenhum dado de paciente é enviado.
+- **O que é baixado da internet:** só os modelos de IA, e só quando o dentista pede. O Whisper vem de `huggingface.co`; a IA local (WebLLM) vem de `huggingface.co` e `raw.githubusercontent.com`. O motor que roda o Whisper já vem dentro do app. Nenhum dado de paciente é enviado.
+- **Armazenamento:** o app pede ao navegador para não apagar os dados sozinho. Se o navegador recusar, aparece um aviso em Ajustes → Segurança e backup.
+- **"Não contatar":** quando o paciente pede para não receber mais mensagens, o dentista marca isso (na recusa ou na ficha do paciente) e o botão de WhatsApp fica bloqueado para ele.
 
 ## Limites atuais (honestos)
 

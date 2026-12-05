@@ -63,7 +63,7 @@ export function TelaPin() {
         </form>
       ) : (
         <>
-          <div className="my-6 flex gap-3" aria-label={`${pin.length} dígitos digitados`}>
+          <div className="my-6 flex gap-3" role="status" aria-live="polite" aria-label={`${pin.length} dígitos digitados`}>
             {Array.from({ length: 6 }).map((_, i) => (
               <span key={i} className={`size-4 rounded-full border-2 ${i < pin.length ? 'border-petroleo-700 bg-petroleo-700' : 'border-petroleo-200'}`} />
             ))}

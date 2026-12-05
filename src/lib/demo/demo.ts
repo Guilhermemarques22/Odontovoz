@@ -86,7 +86,10 @@ export async function carregarDemonstracao() {
       porNome.set(caso.nome, pac);
     }
     const data = agora - caso.diasAtras * dia;
-    const r = parsearTranscricao(caso.transcricao);
+    const lido = parsearTranscricao(caso.transcricao);
+    // na demonstração as consultas já foram conferidas e aprovadas pelo dentista
+    const conferido = <T extends { incerto?: boolean; motivoIncerto?: string }>(xs: T[]) => xs.map((x) => ({ ...x, incerto: false, motivoIncerto: undefined }));
+    const r = { ...lido, achados: conferido(lido.achados), plano: conferido(lido.plano), feitoHoje: conferido(lido.feitoHoje) };
     const consulta: Consulta = {
       id: crypto.randomUUID(), pacienteId: pac.id, data, status: 'aprovada', consentimentoGravacaoEm: data, motor: 'digitado',
       transcricao: caso.transcricao,

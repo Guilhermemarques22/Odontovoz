@@ -39,7 +39,18 @@ export function PacienteDetalhe() {
           </Botao>
         }
       />
-      {p.naoContatar && <Aviso tipo="incerto">Este paciente pediu para não receber mais mensagens sobre orçamentos.</Aviso>}
+      {p.naoContatar ? (
+        <Aviso tipo="incerto" titulo="Não contatar">
+          Este paciente pediu para não receber mais mensagens sobre orçamentos. O app não sugere contato com ele.{' '}
+          <button className="font-semibold underline" onClick={() => void pacientes.salvar({ ...p, naoContatar: false })}>
+            Ele voltou a ter interesse
+          </button>
+        </Aviso>
+      ) : (
+        <button className="self-start text-sm text-suave underline" onClick={() => confirm('Marcar que este paciente não quer mais receber mensagens sobre orçamentos?') && void pacientes.salvar({ ...p, naoContatar: true })}>
+          O paciente pediu para não receber mensagens
+        </button>
+      )}
       <Botao tamanho="lg" onClick={() => nav(`/consulta/nova?paciente=${p.id}`)}>
         <Mic className="size-5" /> Nova consulta com {p.nome.split(' ')[0]}
       </Botao>

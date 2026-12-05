@@ -11,6 +11,7 @@ import { MODELOS_WHISPER, carregarWhisper, formatarMB, modeloEmCache, temWebGPU,
 import { parsearTranscricao } from '@/lib/parser/parser';
 import { montarOdontograma } from '@/lib/odontograma';
 import { semAcento } from '@/lib/parser/dicionario';
+import { registrarAtividade } from '@/lib/db/sessao';
 import type { Consulta, Paciente } from '@/lib/tipos';
 
 type Motor = 'whisper' | 'navegador' | 'digitado';
@@ -35,6 +36,9 @@ export function Gravacao() {
   const [emCache, setEmCache] = useState<boolean | null>(null);
   const gravador = useRef<Gravador | null>(null);
   const reconhecedor = useRef<ReconhecimentoNavegador | null>(null);
+  /** Áudio já convertido, guardado só na memória para tentar de novo se a transcrição falhar. */
+  const pcmGuardado = useRef<Float32Array | null>(null);
+  const [audioPendente, setAudioPendente] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const niveis = useRef<number[]>([]);
   const carregamento = useRef<Promise<void> | null>(null);
@@ -59,7 +63,10 @@ export function Gravacao() {
   // cronômetro + onda
   useEffect(() => {
     if (fase !== 'gravando') return;
-    const t = setInterval(() => setSegundos((s) => s + 1), 1000);
+    const t = setInterval(() => {
+      setSegundos((s) => s + 1);
+      registrarAtividade(); // consulta longa sem tocar na tela não deve bloquear o app no meio da gravação
+    }, 1000);
     let raf = 0;
     const desenhar = () => {
       const c = canvas.current;
@@ -85,7 +92,21 @@ export function Gravacao() {
     };
   }, [fase]);
 
-  useEffect(() => () => gravador.current?.liberar(), []);
+  // enquanto transcreve (pode levar minutos), também não bloqueia
+  useEffect(() => {
+    if (fase !== 'processando' && fase !== 'pausado') return;
+    const t = setInterval(registrarAtividade, 30_000);
+    return () => clearInterval(t);
+  }, [fase]);
+
+  // ao sair da tela: para o microfone e o reconhecimento do navegador (que reinicia sozinho se não for parado)
+  useEffect(
+    () => () => {
+      reconhecedor.current?.pausar();
+      gravador.current?.liberar();
+    },
+    [],
+  );
 
   const paciente = dados?.ps.find((p) => p.id === pacienteId);
   const podeGravar = !!paciente && !!consentimento;
@@ -101,6 +122,8 @@ export function Gravacao() {
 
   async function iniciar() {
     setErro('');
+    pcmGuardado.current = null;
+    setAudioPendente(false);
     try {
       if (motor === 'navegador') {
         reconhecedor.current = new ReconhecimentoNavegador(setTextoAoVivo, setErro);
@@ -145,12 +168,12 @@ export function Gravacao() {
         await gravador.current?.parar();
       } else if (motor === 'whisper') {
         marcar('Preparando o áudio…');
-        const blob = await gravador.current!.parar();
-        const pcm = await paraPcm16k(blob);
+        const pcm = pcmGuardado.current ?? (await paraPcm16k(await gravador.current!.parar()));
+        pcmGuardado.current = pcm;
         marcar(emCache ? 'Carregando o modelo de transcrição…' : 'Baixando o modelo de transcrição (só na primeira vez)…');
         await prepararModelo();
         marcar('Transcrevendo (no seu aparelho)…');
-        texto = await transcreverWhisper(pcm);
+        texto = await transcreverWhisper(pcm.slice()); // cópia: o original fica para tentar de novo
       }
       if (!texto.trim()) throw new Error('Não consegui ouvir nada. Tente gravar de novo mais perto do aparelho, ou digite o texto.');
       marcar('Organizando o prontuário…');
@@ -168,11 +191,16 @@ export function Gravacao() {
         odontograma: montarOdontograma(r.achados, r.feitoHoje, r.plano),
       };
       await consultas.salvar(c);
+      pcmGuardado.current = null;
+      setAudioPendente(false);
       nav(`/consulta/${c.id}`, { replace: true });
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
       setFase(textoPronto !== undefined ? 'preparar' : 'pausado');
-      if (motor === 'whisper') setFase('preparar');
+      if (motor === 'whisper') {
+        setFase('preparar');
+        setAudioPendente(!!pcmGuardado.current);
+      }
     }
   }
 
@@ -251,7 +279,7 @@ export function Gravacao() {
       {/* 2. consentimento */}
       <section>
         <h2 className="mb-2 font-semibold">2. Autorização</h2>
-        <Caixa marcado={!!consentimento} aoMudar={(v) => setConsentimento(v ? Date.now() : null)} obrigatorio>
+        <Caixa marcado={!!consentimento} aoMudar={(v) => setConsentimento(v ? Date.now() : null)} obrigatorio desativado={fase !== 'preparar' || audioPendente}>
           <strong>O paciente (ou responsável) autorizou a gravação</strong> desta consulta para gerar o prontuário.
           {consentimento && <span className="mt-1 block text-xs text-suave">Registrado em {new Date(consentimento).toLocaleString('pt-BR')}</span>}
         </Caixa>
@@ -276,6 +304,27 @@ export function Gravacao() {
       )}
 
       {erro && <Aviso tipo="alerta">{erro}</Aviso>}
+
+      {audioPendente && fase === 'preparar' && (
+        <Cartao className="flex flex-col gap-3 p-4">
+          <p className="text-sm">
+            A gravação de {mm}:{ss} <strong>não foi perdida</strong>. Ela está guardada só na memória deste aparelho até você sair desta tela.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Botao onClick={() => void finalizar()}>Tentar transcrever de novo</Botao>
+            <Botao
+              variante="secundario"
+              onClick={() => {
+                pcmGuardado.current = null;
+                setAudioPendente(false);
+                setSegundos(0);
+              }}
+            >
+              Descartar e gravar de novo
+            </Botao>
+          </div>
+        </Cartao>
+      )}
 
       {/* 4. gravar */}
       {motor === 'digitado' && fase === 'preparar' ? (
