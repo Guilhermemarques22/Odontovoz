@@ -2,6 +2,8 @@
  * Encontra a boca na foto com o MediaPipe Face Landmarker (Apache-2.0).
  * O motor (wasm) e o modelo (face_landmarker.task, ~3,6 MB) vêm DENTRO do app:
  * a foto nunca sai do aparelho e nada é baixado de fora.
+ * A biblioteca original manda estatísticas de uso ao Google; esse envio é desligado no build
+ * (veja semTelemetriaMediapipe em vite.config.ts) e a política de segurança da página também o barra.
  */
 import { FaceLandmarker } from '@mediapipe/tasks-vision';
 import carregador from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
@@ -19,6 +21,13 @@ async function criar(delegate: 'GPU' | 'CPU') {
       numFaces: 1,
     },
   );
+}
+
+/** Libera a memória do leitor de rosto (chamado ao sair da tela). */
+export async function fecharDetector() {
+  const d = detector;
+  detector = null;
+  if (d) (await d.catch(() => null))?.close();
 }
 
 export function carregarDetector(): Promise<FaceLandmarker> {

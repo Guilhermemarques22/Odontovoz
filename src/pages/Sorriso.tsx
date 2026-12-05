@@ -5,7 +5,7 @@ import { Aviso, Botao, Cabecalho, Caixa, Cartao, Vazio, cn } from '@/components/
 import { useCarregar } from '@/hooks/useCarregar';
 import { fotos, orcamentos, pacientes } from '@/lib/db/repositorio';
 import { AVISO_SIMULACAO, bocaAberta, clarearDentes, mascaraPoligono, suavizar, type Ponto } from '@/lib/sorriso/clarear';
-import { encontrarBoca } from '@/lib/sorriso/rosto';
+import { encontrarBoca, fecharDetector } from '@/lib/sorriso/rosto';
 import { baixarArquivo } from '@/lib/backup';
 import { primeiroNome } from '@/lib/orcamento/link';
 import type { FotoSorriso } from '@/lib/tipos';
@@ -35,6 +35,10 @@ export default function Sorriso() {
   const [envioAutorizado, setEnvioAutorizado] = useState<number | null>(null);
   const original = useRef<HTMLCanvasElement | null>(null);
   const boca = useRef<Ponto[] | null>(null);
+  const [aviso, setAviso] = useState('');
+
+  // ao sair da tela, libera a memória do leitor de rosto
+  useEffect(() => () => void fecharDetector(), []);
 
   // reaplica o clareamento quando muda a intensidade
   useEffect(() => {
@@ -61,8 +65,7 @@ export default function Sorriso() {
       original.current = c;
       boca.current = pts;
       setAntes(c.toDataURL('image/jpeg', 0.88));
-      setDepois(aplicar(c, pts, NIVEIS[nivel].valor));
-      setFase('pronto');
+      setFase('pronto'); // o efeito acima aplica o clareamento
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
       setFase('inicio');
@@ -87,12 +90,34 @@ export default function Sorriso() {
     setSalva(f);
   }
 
+  /** Guarda quando o paciente autorizou receber a imagem (também na simulação já guardada). */
+  async function autorizarEnvio(v: boolean) {
+    const quando = v ? Date.now() : null;
+    setEnvioAutorizado(quando);
+    if (salva) {
+      const f = { ...salva, autorizouEnvioEm: quando ?? undefined };
+      await fotos.salvar(f);
+      setSalva(f);
+    }
+  }
+
   async function compartilhar() {
+    setAviso('');
     const blob = await ladoALado(antes, depois);
     const nome = `simulacao-sorriso-${primeiroNome(p!.nome).toLowerCase()}.jpg`;
     const arq = new File([blob], nome, { type: 'image/jpeg' });
-    if (navigator.canShare?.({ files: [arq] })) await navigator.share({ files: [arq], title: 'Simulação do sorriso', text: AVISO_SIMULACAO }).catch(() => undefined);
-    else baixarArquivo(blob, nome);
+    if (navigator.canShare?.({ files: [arq] })) {
+      const enviou = await navigator.share({ files: [arq], title: 'Simulação do sorriso', text: AVISO_SIMULACAO }).then(
+        () => true,
+        () => false,
+      );
+      if (!enviou) return; // a pessoa cancelou: nada muda no orçamento
+    } else {
+      baixarArquivo(blob, nome);
+      setAviso('A imagem foi baixada para este aparelho, sem criptografia. Depois de enviar ao paciente, apague o arquivo da pasta de downloads.');
+    }
+    // registra a autorização junto com o envio
+    if (salva && !salva.autorizouEnvioEm && envioAutorizado) await autorizarEnvio(true);
     if (orcamentoId) {
       const o = await orcamentos.obter(orcamentoId);
       if (o && !o.incluirFoto) await orcamentos.salvar({ ...o, incluirFoto: true });
@@ -128,9 +153,9 @@ export default function Sorriso() {
           <h2 className="font-semibold">2. Foto</h2>
           <label className={cn('flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-4 text-lg font-semibold', consentimento && fase === 'inicio' ? 'border-petroleo-300 bg-white text-petroleo-800 hover:bg-petroleo-50' : 'pointer-events-none border-linha text-suave opacity-60')}>
             <Camera className="size-6" /> {fase === 'processando' ? status || 'Processando…' : 'Tirar ou escolher foto'}
-            <input type="file" accept="image/*" capture="user" className="sr-only" disabled={!consentimento || fase !== 'inicio'} onChange={(e) => void escolherFoto(e.target.files?.[0])} aria-label="Tirar ou escolher foto do sorriso" />
+            <input type="file" accept="image/*" className="sr-only" disabled={!consentimento || fase !== 'inicio'} onChange={(e) => void escolherFoto(e.target.files?.[0])} aria-label="Tirar ou escolher foto do sorriso" />
           </label>
-          <p className="text-xs text-suave">Dica: foto de frente, boa luz, sorriso mostrando os dentes. Na primeira vez o app prepara o leitor de rosto (já vem no app, não usa internet).</p>
+          <p className="text-xs text-suave">Dica: foto de frente, boa luz, sorriso mostrando os dentes. Na primeira vez o app prepara o leitor de rosto (ele já vem dentro do app; a foto não sai do aparelho).</p>
         </section>
       )}
 
@@ -170,12 +195,13 @@ export default function Sorriso() {
                 Tirar outra foto
               </Botao>
             </div>
-            <Caixa marcado={!!envioAutorizado} aoMudar={(v) => setEnvioAutorizado(v ? Date.now() : null)}>
+            <Caixa marcado={!!envioAutorizado} aoMudar={(v) => void autorizarEnvio(v)}>
               <strong>O paciente autorizou receber esta imagem</strong> no WhatsApp dele.
             </Caixa>
             <Botao variante="whats" disabled={!envioAutorizado} onClick={() => void compartilhar()}>
               <Share2 className="size-4" /> Enviar imagem ao paciente
             </Botao>
+            {aviso && <Aviso tipo="incerto">{aviso}</Aviso>}
             <p className="text-xs leading-relaxed text-suave">
               A imagem vai pelo menu de compartilhar do celular (escolha o WhatsApp), com o aviso “{AVISO_SIMULACAO}” gravado nela. Ela <strong>não</strong> vai dentro do link do orçamento: a página do paciente só diz que a simulação foi enviada à parte.
             </p>
@@ -211,7 +237,7 @@ export default function Sorriso() {
 function AntesDepois({ antes, depois }: { antes: string; depois: string }) {
   const [pos, setPos] = useState(50);
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-linha bg-black select-none">
+    <div className="relative overflow-hidden rounded-2xl border border-linha bg-black select-none focus-within:ring-4 focus-within:ring-petroleo-400">
       <img src={depois} alt="Depois (simulação)" className="block w-full" draggable={false} />
       <img src={antes} alt="Antes" className="absolute inset-0 block h-full w-full" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }} draggable={false} />
       <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow" style={{ left: `${pos}%` }} aria-hidden />
@@ -225,6 +251,7 @@ function AntesDepois({ antes, depois }: { antes: string; depois: string }) {
         value={pos}
         onChange={(e) => setPos(+e.target.value)}
         aria-label="Comparar antes e depois"
+        aria-valuetext={`${pos}% mostrando o antes`}
         className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
       />
     </div>
