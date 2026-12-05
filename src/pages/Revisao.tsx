@@ -9,6 +9,7 @@ import { CATALOGO, CATALOGO_POR_ID } from '@/lib/catalogo';
 import { ROTULO_CONDICAO } from '@/lib/rotulos';
 import { denticaoPorIdade, ehFDIValido, idade } from '@/lib/parser/dentes';
 import { parsearTranscricao } from '@/lib/parser/parser';
+import { corrigirTranscricao, juntarCorrecao } from '@/lib/transcricao/correcoes';
 import { montarOdontograma } from '@/lib/odontograma';
 import { itensDoPlano, pagamentoPadrao } from '@/lib/orcamento/calculo';
 import { MODELO_LLM, perguntarJSON, webgpuDisponivel } from '@/lib/ia-local/llm';
@@ -31,6 +32,9 @@ export function Revisao() {
   const [ia, setIa] = useState<{ ok: boolean } | null>(null);
   const [iaStatus, setIaStatus] = useState('');
   const [iaRodando, setIaRodando] = useState(false);
+  const [ouvido, setOuvido] = useState('');
+  const [certo, setCerto] = useState('');
+  const [ensinou, setEnsinou] = useState('');
   const salvarTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
@@ -63,6 +67,30 @@ export function Revisao() {
       prontuario: { ...pr, queixa: r.queixa || pr.queixa, anamnese: r.anamnese.join('\n') || pr.anamnese, achados: r.achados, feitoHoje: r.feitoHoje, plano: r.plano },
       odontograma: montarOdontograma(r.achados, r.feitoHoje, r.plano),
     });
+  }
+
+  /** Corrige a palavra nesta consulta (transcrição e prontuário) e guarda para as próximas. */
+  async function ensinarCorrecao() {
+    const nova = { de: ouvido.trim(), para: certo.trim() };
+    if (!nova.de || !nova.para) return;
+    await config.salvarCorrecoes(juntarCorrecao(await config.correcoes(), nova));
+    const so = (t: string) => corrigirTranscricao(t, [nova], { vocabulario: false });
+    const tr = so(c!.transcricao);
+    atualizar({
+      ...c!,
+      transcricao: tr.texto,
+      correcoes: [...(c!.correcoes ?? []), ...tr.trocas],
+      prontuario: { ...pr, queixa: so(pr.queixa).texto, anamnese: so(pr.anamnese).texto, observacoes: so(pr.observacoes).texto },
+    });
+    setEnsinou(tr.trocas.length ? `Pronto: “${nova.de}” virou “${nova.para}” e o app vai lembrar nas próximas consultas.` : `Guardado. O app não achou “${nova.de}” neste texto, mas vai corrigir nas próximas consultas.`);
+    setOuvido('');
+    setCerto('');
+  }
+
+  function desfazerCorrecoes() {
+    if (!c?.transcricaoOriginal) return;
+    if (!confirm('Voltar a transcrição para o texto original, sem as correções automáticas?')) return;
+    atualizar({ ...c, transcricao: c.transcricaoOriginal, transcricaoOriginal: undefined, correcoes: undefined });
   }
 
   async function melhorarComIA() {
@@ -126,6 +154,25 @@ export function Revisao() {
         O app só organizou o que você falou. Tudo aqui é um <strong>rascunho</strong> até você revisar e aprovar. Itens em <span className="rounded bg-incerto px-1">amarelo</span> precisam da sua conferência.
       </Aviso>
 
+      {!aprovada && !!c.correcoes?.length && (
+        <Aviso tipo="incerto" titulo="O app corrigiu estas palavras do áudio. Confira:">
+          <ul className="my-1 flex flex-col gap-0.5">
+            {c.correcoes.map((t, i) => (
+              <li key={i}>
+                “{t.de}” → <strong>{t.para}</strong>
+                {t.origem === 'minha' && <span className="text-xs text-suave"> (correção sua)</span>}
+              </li>
+            ))}
+          </ul>
+          Nome de remédio errado no prontuário é coisa séria: confirme com o paciente.
+          {c.transcricaoOriginal && (
+            <button type="button" className="mt-1 block min-h-11 text-sm font-semibold text-petroleo-800 underline" onClick={desfazerCorrecoes}>
+              Desfazer as correções automáticas
+            </button>
+          )}
+        </Aviso>
+      )}
+
       <details className="rounded-2xl border border-linha bg-white p-4 [&[open]>summary]:mb-3">
         <summary className="cursor-pointer font-semibold">Transcrição da consulta</summary>
         <AreaTexto rows={6} value={c.transcricao} disabled={aprovada} onChange={(e) => atualizar({ ...c, transcricao: e.target.value })} aria-label="Transcrição" />
@@ -137,6 +184,30 @@ export function Revisao() {
           </div>
         )}
       </details>
+
+      {!aprovada && (
+        <form
+          className="flex flex-col gap-2 rounded-2xl border border-linha bg-white p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void ensinarCorrecao();
+          }}
+        >
+          <p className="text-sm font-semibold">O app errou uma palavra? Ensine uma vez e ele corrige sempre.</p>
+          <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <Entrada aria-label="Como o app escreveu" placeholder="Como saiu (ex.: irmãos Jaro)" value={ouvido} onChange={(e) => setOuvido(e.target.value)} />
+            <Entrada aria-label="Como é o certo" placeholder="Como é o certo (ex.: Mounjaro)" value={certo} onChange={(e) => setCerto(e.target.value)} />
+            <Botao type="submit" variante="secundario" disabled={!ouvido.trim() || !certo.trim()}>
+              Corrigir e lembrar
+            </Botao>
+          </div>
+          {ensinou && (
+            <p className="text-sm text-emerald-700" role="status">
+              {ensinou}
+            </p>
+          )}
+        </form>
+      )}
 
       {!aprovada && (
         <Cartao className="p-4">

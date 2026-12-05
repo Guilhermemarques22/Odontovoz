@@ -7,6 +7,7 @@ import { useCarregar } from '@/hooks/useCarregar';
 import { config, consultas, pacientes } from '@/lib/db/repositorio';
 import { Gravador, paraPcm16k } from '@/lib/transcricao/audio';
 import { ReconhecimentoNavegador, reconhecimentoSuportado } from '@/lib/transcricao/navegador';
+import { corrigirTranscricao } from '@/lib/transcricao/correcoes';
 import { MODELOS_WHISPER, carregarWhisper, formatarMB, modeloEmCache, temWebGPU, transcreverWhisper, type Progresso } from '@/lib/transcricao/whisper';
 import { parsearTranscricao } from '@/lib/parser/parser';
 import { montarOdontograma } from '@/lib/odontograma';
@@ -20,7 +21,7 @@ type Fase = 'preparar' | 'gravando' | 'pausado' | 'processando';
 export function Gravacao() {
   const nav = useNavigate();
   const [params] = useSearchParams();
-  const { dados } = useCarregar(async () => ({ ps: await pacientes.todos(), cli: await config.clinica(), sin: await config.sinonimos() }));
+  const { dados } = useCarregar(async () => ({ ps: await pacientes.todos(), cli: await config.clinica(), sin: await config.sinonimos(), corr: await config.correcoes() }));
   const [pacienteId, setPacienteId] = useState(params.get('paciente') ?? '');
   const [busca, setBusca] = useState('');
   const [novoPac, setNovoPac] = useState(false);
@@ -176,6 +177,10 @@ export function Gravacao() {
         texto = await transcreverWhisper(pcm.slice()); // cópia: o original fica para tentar de novo
       }
       if (!texto.trim()) throw new Error('Não consegui ouvir nada. Tente gravar de novo mais perto do aparelho, ou digite o texto.');
+      // corrige remédios, siglas e as palavras que o dentista ensinou (não vale para o texto digitado)
+      const original = texto;
+      const corr = textoPronto === undefined ? corrigirTranscricao(texto, dados?.corr) : { texto, trocas: [] };
+      texto = corr.texto;
       marcar('Organizando o prontuário…');
       const r = parsearTranscricao(texto, { sinonimos: dados?.sin });
       const c: Consulta = {
@@ -187,6 +192,7 @@ export function Gravacao() {
         duracaoSeg: segundos,
         motor,
         transcricao: texto,
+        ...(corr.trocas.length ? { transcricaoOriginal: original, correcoes: corr.trocas } : {}),
         prontuario: { queixa: r.queixa, anamnese: r.anamnese.join('\n'), achados: r.achados, feitoHoje: r.feitoHoje, plano: r.plano, observacoes: '' },
         odontograma: montarOdontograma(r.achados, r.feitoHoje, r.plano),
       };
@@ -298,6 +304,17 @@ export function Gravacao() {
             <Aviso tipo="incerto" className="mt-2">
               No modo rápido, o áudio passa pelo serviço de voz do navegador (Google no Chrome, Apple no Safari). Para total privacidade, use o modo Privado.
             </Aviso>
+          )}
+          {motor !== 'digitado' && (
+            <details className="mt-2 text-sm text-suave">
+              <summary className="cursor-pointer font-semibold text-petroleo-800">Dicas para a transcrição sair melhor</summary>
+              <ul className="mt-1 list-disc pl-5">
+                <li>Celular a uns 20 a 30 cm da boca, longe de barulho (ar-condicionado, sugador, rádio).</li>
+                <li>Fale em ritmo calmo e faça uma pequena pausa antes de nomes de remédio.</li>
+                <li>Nomes de remédio e siglas são os mais difíceis: o app corrige os mais comuns e mostra o que trocou. Se errar sempre a mesma palavra, ensine na revisão.</li>
+                {motor === 'whisper' && modelo === 'base' && <li>No computador, o modelo “Small” (em Ajustes → Transcrição) acerta mais, mas é mais lento.</li>}
+              </ul>
+            </details>
           )}
           {motor === 'whisper' && !temWebGPU() && <p className="mt-2 text-sm text-suave">Este aparelho não tem aceleração gráfica (WebGPU): a transcrição privada vai funcionar, mas mais devagar.</p>}
         </section>

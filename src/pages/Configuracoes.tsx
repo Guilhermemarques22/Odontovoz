@@ -9,6 +9,7 @@ import { pinValido } from '@/lib/crypto/cofre';
 import { reduzirImagem } from '@/lib/imagem';
 import { lerReais } from '@/lib/orcamento/calculo';
 import { DICIONARIO_BASE } from '@/lib/parser/dicionario';
+import { corrigirTranscricao, juntarCorrecao } from '@/lib/transcricao/correcoes';
 import { parsearTranscricao } from '@/lib/parser/parser';
 import { CATALOGO_POR_ID, nomeProcedimento } from '@/lib/catalogo';
 import { ROTULO_CONDICAO } from '@/lib/rotulos';
@@ -255,6 +256,7 @@ function AbaDicionario() {
           </ul>
         )}
       </Cartao>
+      <CartaoCorrecoes />
       <Cartao className="flex flex-col gap-3 p-5">
         <Campo rotulo="Teste uma frase" id="teste">
           <Entrada id="teste" value={teste} onChange={(e) => setTeste(e.target.value)} placeholder="o trinta e seis tem cárie na oclusal, vamos fazer resina" />
@@ -281,6 +283,45 @@ function AbaDicionario() {
         )}
       </Cartao>
     </div>
+  );
+}
+
+/** "Minhas correções": palavras que o transcritor erra sempre do mesmo jeito (ex.: nomes de remédio). */
+function CartaoCorrecoes() {
+  const { dados } = useCarregar(() => config.correcoes());
+  const [de, setDe] = useState('');
+  const [para, setPara] = useState('');
+  const lista = dados ?? [];
+  const teste = de.trim() ? corrigirTranscricao(de) : null;
+  return (
+    <Cartao className="flex flex-col gap-3 p-5">
+      <h2 className="font-semibold">Correções da transcrição</h2>
+      <p className="text-sm text-suave">
+        Quando o app escrever uma palavra errada do mesmo jeito (por exemplo, um remédio), ensine aqui. Nomes comuns de remédios e siglas como TDAH o app já corrige sozinho, e sempre mostra o que trocou para você conferir.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <CampoTexto rotulo="Quando sair escrito…" value={de} onChange={(e) => setDe(e.target.value)} placeholder="ex.: irmãos Jaro" />
+        <CampoTexto rotulo="…escreva assim" value={para} onChange={(e) => setPara(e.target.value)} placeholder="ex.: Mounjaro" />
+        <Botao disabled={!de.trim() || !para.trim()} onClick={async () => (await config.salvarCorrecoes(juntarCorrecao(lista, { de, para })), setDe(''), setPara(''))}>
+          Adicionar
+        </Botao>
+      </div>
+      {teste && teste.trocas.length > 0 && !para && <p className="text-xs text-suave">O app já corrige isso sozinho para “{teste.texto}”.</p>}
+      {lista.length > 0 && (
+        <ul className="divide-y divide-linha rounded-xl border border-linha">
+          {lista.map((c, i) => (
+            <li key={i} className="flex items-center justify-between px-3 py-2 text-sm">
+              <span>
+                “{c.de}” → <strong>{c.para}</strong>
+              </span>
+              <Botao variante="fantasma" tamanho="sm" onClick={() => void config.salvarCorrecoes(lista.filter((_, k) => k !== i))}>
+                Remover
+              </Botao>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Cartao>
   );
 }
 
