@@ -6,6 +6,16 @@ import type { SinonimoUsuario } from '../parser/dicionario';
 import { db, type Linha } from './banco';
 import { chaveAtual } from './sessao';
 
+// avisa as telas quando algo muda (para recarregar)
+const ouvintesDados = new Set<() => void>();
+export function aoMudarDados(fn: () => void): () => void {
+  ouvintesDados.add(fn);
+  return () => ouvintesDados.delete(fn);
+}
+export function avisarMudanca() {
+  ouvintesDados.forEach((f) => f());
+}
+
 /**
  * Repositório genérico: grava só os campos de índice em claro (ids, datas, etapa)
  * e todo o resto criptografado com a chave do PIN.
@@ -22,6 +32,7 @@ function repo<T extends { id: string }>(tabela: () => Table<Linha, string>, indi
   return {
     async salvar(obj: T): Promise<T> {
       await tabela().put(await selar(obj));
+      avisarMudanca();
       return obj;
     },
     async obter(id: string): Promise<T | undefined> {
@@ -38,6 +49,7 @@ function repo<T extends { id: string }>(tabela: () => Table<Linha, string>, indi
     },
     async excluir(id: string) {
       await tabela().delete(id);
+      avisarMudanca();
     },
     async contar() {
       return tabela().count();
@@ -56,6 +68,7 @@ async function lerMeta<T>(chave: string, padrao: T): Promise<T> {
 }
 async function gravarMeta<T>(chave: string, valor: T) {
   await db.meta.put({ chave, valor });
+  avisarMudanca();
 }
 
 export const MENSAGEM_ENVIO_PADRAO =

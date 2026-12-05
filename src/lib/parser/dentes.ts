@@ -54,3 +54,13 @@ export function denticaoPorIdade(anos?: number): 'permanente' | 'mista' | 'decid
   if (anos < 13) return 'mista';
   return 'permanente';
 }
+
+/** Localização do dente em palavras simples, para o paciente. Ex.: 36 → "de baixo, lado esquerdo, no fundo". */
+export function localSimples(n: number): string {
+  const q = Math.floor(n / 10);
+  const cima = [1, 2, 5, 6].includes(q) ? 'de cima' : 'de baixo';
+  const lado = [1, 4, 5, 8].includes(q) ? 'lado direito' : 'lado esquerdo';
+  const g = grupoDente(n);
+  const pos = g === 'anterior' ? 'na frente' : g === 'premolar' ? 'no meio' : 'no fundo';
+  return `${cima}, ${lado}, ${pos}${ehDenteDeciduo(n) ? ' (dente de leite)' : ''}`;
+}

@@ -1,5 +1,5 @@
 import { ITERACOES_PADRAO, bytesAleatorios, cifrar, decifrar, derivarChave, type Cifrado } from '../crypto/cofre';
-import { db } from './banco';
+import { db, type Linha } from './banco';
 
 /**
  * Sessão: guarda a chave na memória enquanto o app está desbloqueado.
@@ -109,7 +109,7 @@ export async function trocarPin(pinAtual: string, novoPin: string): Promise<bool
   const nova = await derivarChave(novoPin, sal, cofre.iteracoes);
   const tabelas = [db.pacientes, db.consultas, db.orcamentos, db.contatos, db.fotos];
   // a criptografia acontece FORA da transação (o IndexedDB fecha transações que esperam outras promessas)
-  const recifradas = [];
+  const recifradas: { t: (typeof tabelas)[number]; linhas: Linha[] }[] = [];
   for (const t of tabelas) {
     const linhas = await t.toArray();
     for (const l of linhas) l.enc = await cifrar(nova, await decifrar(antiga, l.enc));

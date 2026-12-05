@@ -29,3 +29,17 @@ describe('banco local criptografado', () => {
     expect((await pacientes.todos())[0].nome).toBe('João Pereira');
   });
 });
+
+describe('backup', () => {
+  it('exporta e importa com senha própria', async () => {
+    const { gerarBackup, restaurarBackup } = await import('../backup');
+    const blob = await gerarBackup('senha-do-backup');
+    const texto = await blob.text();
+    expect(texto).not.toContain('João');
+    await pacientes.excluir('a');
+    await expect(restaurarBackup(blob, 'errada')).rejects.toThrow(/incorreta/);
+    const r = await restaurarBackup(blob, 'senha-do-backup');
+    expect(r.pacientes).toBe(1);
+    expect((await pacientes.obter('a'))?.nome).toBe('João Pereira');
+  }, 30000);
+});
