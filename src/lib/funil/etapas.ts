@@ -1,4 +1,4 @@
-import type { Etapa, MotivoRecusa, Orcamento } from './tipos';
+import type { Etapa, MotivoRecusa, Orcamento } from '../tipos';
 
 export const ETAPAS: Etapa[] = ['rascunho', 'enviado', 'conversa', 'aceito', 'tratamento', 'recusado', 'expirado'];
 

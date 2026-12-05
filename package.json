@@ -14,7 +14,9 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
     "@huggingface/transformers": "^4.3.2",
+    "@mediapipe/tasks-vision": "^1.3.0",
     "@mlc-ai/web-llm": "^0.2.89",
     "@react-pdf/renderer": "^4.9.2",
     "clsx": "^2.1.1",
@@ -25,6 +27,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
+    "recharts": "^3.11.3",
     "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },

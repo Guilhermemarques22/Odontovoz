@@ -181,3 +181,46 @@ export interface ProcedimentoPreco {
   porDente: boolean;
   preco: number; // centavos; 0 = ainda não preenchido
 }
+
+// ---------------- Modelo 2: fechamento de orçamentos ----------------
+
+/** Um contato feito (ou pulado) com o paciente. Guardado criptografado. */
+export interface Contato {
+  id: string;
+  pacienteId: string;
+  orcamentoId?: string;
+  tipo: 'envio' | 'followup' | 'reativacao' | 'resposta';
+  dia?: number; // passo da cadência (1, 3, 7, 14, 60)
+  quando: number; // quando foi registrado
+  feito?: number; // preenchido quando a mensagem foi enviada (não preenchido = pulado)
+  mensagem?: string;
+}
+
+export interface Cadencia {
+  ativa: boolean;
+  dias: number[]; // ex.: [1, 3, 7, 14, 60]
+}
+
+export interface ItemFaq {
+  p: string;
+  r: string;
+}
+
+/** O que aparece a mais na página do paciente (v2). */
+export interface PaginaPaciente {
+  porQueAgora: boolean;
+  faq: ItemFaq[];
+}
+
+/** Simulação de clareamento. Fica só no aparelho, criptografada. */
+export interface FotoSorriso {
+  id: string;
+  pacienteId: string;
+  orcamentoId?: string;
+  criadoEm: number;
+  consentimentoImagemEm: number; // paciente autorizou tirar e guardar a foto
+  autorizouEnvioEm?: number; // paciente autorizou enviar a imagem para ele mesmo
+  intensidade: number; // 0 a 1
+  antes: string; // data URL (jpeg reduzido)
+  depois: string; // data URL (jpeg com o aviso gravado)
+}

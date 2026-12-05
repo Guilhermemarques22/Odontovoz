@@ -8,7 +8,7 @@ import { config, orcamentos, pacientes } from '@/lib/db/repositorio';
 import { calcularTotais, descreverDente, formatarData, formatarReais, lerReais, validadeAte } from '@/lib/orcamento/calculo';
 import { montarDadosPublicos, primeiroNome, urlPublica } from '@/lib/orcamento/link';
 import { linkWhatsApp, preencherModelo } from '@/lib/whatsapp/whatsapp';
-import { mudarEtapa } from '@/lib/funil';
+import { mudarEtapa } from '@/lib/funil/etapas';
 import { COR_ETAPA, ROTULO_ETAPA, ROTULO_MOTIVO } from '@/lib/rotulos';
 import { CATALOGO_POR_ID } from '@/lib/catalogo';
 import { baixarArquivo } from '@/lib/backup';

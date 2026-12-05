@@ -6,7 +6,7 @@ import { useCarregar } from '@/hooks/useCarregar';
 import { orcamentos, pacientes } from '@/lib/db/repositorio';
 import { calcularTotais, formatarData, formatarReais } from '@/lib/orcamento/calculo';
 import { COR_ETAPA, ROTULO_ETAPA, diasDesde } from '@/lib/rotulos';
-import { ETAPAS } from '@/lib/funil';
+import { ETAPAS } from '@/lib/funil/etapas';
 import type { Etapa } from '@/lib/tipos';
 
 export function Orcamentos() {
