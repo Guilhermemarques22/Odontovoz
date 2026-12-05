@@ -19,7 +19,17 @@ export function Funil() {
   const sensores = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
-    useSensor(KeyboardSensor),
+    // com o teclado, cada seta pula uma coluna inteira (17rem + espaço)
+    useSensor(KeyboardSensor, {
+      coordinateGetter: (e, { currentCoordinates: c }) => {
+        const passo = 17 * 16 + 12;
+        if (e.code === 'ArrowRight') return { ...c, x: c.x + passo };
+        if (e.code === 'ArrowLeft') return { ...c, x: c.x - passo };
+        if (e.code === 'ArrowDown') return { ...c, y: c.y + 60 };
+        if (e.code === 'ArrowUp') return { ...c, y: c.y - 60 };
+        return undefined;
+      },
+    }),
   );
   const ps = new Map((dados?.ps ?? []).map((p) => [p.id, p]));
   const os = dados?.os ?? [];
@@ -37,6 +47,7 @@ export function Funil() {
   }
 
   const emArraste = os.find((o) => o.id === arrastando);
+  const nomeDo = (id: string | number) => ps.get(os.find((o) => o.id === id)?.pacienteId ?? '')?.nome ?? 'paciente';
 
   return (
     <div className="flex flex-col gap-4">
@@ -56,9 +67,9 @@ export function Funil() {
         onDragEnd={soltar}
         accessibility={{
           announcements: {
-            onDragStart: () => 'Cartão pego. Use as setas e solte com espaço.',
+            onDragStart: ({ active }) => `Orçamento de ${nomeDo(active.id)} pego. Use as setas e solte com espaço.`,
             onDragOver: ({ over }) => (over ? `Sobre a etapa ${ROTULO_ETAPA[over.id as Etapa]}.` : 'Fora das etapas.'),
-            onDragEnd: ({ over }) => (over ? `Movido para ${ROTULO_ETAPA[over.id as Etapa]}.` : 'Nada foi movido.'),
+            onDragEnd: ({ active, over }) => (over ? `Orçamento de ${nomeDo(active.id)} movido para ${ROTULO_ETAPA[over.id as Etapa]}.` : 'Nada foi movido.'),
             onDragCancel: () => 'Cancelado. Nada foi movido.',
           },
           screenReaderInstructions: { draggable: 'Para mover, aperte espaço, use as setas e aperte espaço de novo para soltar.' },
@@ -124,6 +135,35 @@ function Arrastavel({ o, p, aoMover }: { o: Orcamento; p?: Paciente; aoMover: (o
   );
 }
 
+/** Escolhe a etapa e confirma com o botão (escolher sozinho não move, para evitar engano). */
+function MoverPara({ o, p, aoMover }: { o: Orcamento; p?: Paciente; aoMover: (o: Orcamento, e: Etapa) => void }) {
+  const [destino, setDestino] = useState<Etapa>(o.etapa);
+  return (
+    <div className="mt-2 flex items-center gap-2 text-xs text-suave">
+      <select
+        className="min-h-11 min-w-0 flex-1 rounded-lg border border-linha bg-white px-2 text-sm text-tinta"
+        value={destino}
+        onChange={(e) => setDestino(e.target.value as Etapa)}
+        aria-label={`Mover orçamento de ${p?.nome ?? 'paciente'} para outra etapa`}
+      >
+        {ETAPAS.map((e) => (
+          <option key={e} value={e}>
+            {e === o.etapa ? `${ROTULO_ETAPA[e]} (atual)` : ROTULO_ETAPA[e]}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        disabled={destino === o.etapa}
+        onClick={() => (aoMover(o, destino), setDestino(o.etapa))}
+        className="min-h-11 rounded-lg bg-petroleo-700 px-3 text-sm font-semibold text-white disabled:opacity-40"
+      >
+        Mover
+      </button>
+    </div>
+  );
+}
+
 function CartaoOrc({ o, p, alca, aoMover, sobreposto }: { o: Orcamento; p?: Paciente; alca?: React.ReactNode; aoMover?: (o: Orcamento, e: Etapa) => void; sobreposto?: boolean }) {
   const dias = diasDesde(o.historico[o.historico.length - 1]?.em ?? o.atualizadoEm);
   return (
@@ -142,23 +182,7 @@ function CartaoOrc({ o, p, alca, aoMover, sobreposto }: { o: Orcamento; p?: Paci
           </p>
         </div>
       </div>
-      {aoMover && (
-        <label className="mt-2 flex items-center gap-2 text-xs text-suave">
-          Mover para
-          <select
-            className="min-h-11 flex-1 rounded-lg border border-linha bg-white px-2 text-sm text-tinta"
-            value={o.etapa}
-            onChange={(e) => aoMover(o, e.target.value as Etapa)}
-            aria-label={`Mover orçamento de ${p?.nome ?? 'paciente'} para outra etapa`}
-          >
-            {ETAPAS.map((e) => (
-              <option key={e} value={e}>
-                {ROTULO_ETAPA[e]}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      {aoMover && <MoverPara o={o} p={p} aoMover={aoMover} />}
     </div>
   );
 }

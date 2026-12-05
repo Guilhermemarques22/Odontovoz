@@ -27,9 +27,11 @@ export function BoasVindas() {
     if (pin !== pin2) return setErro('Os dois PINs não são iguais.');
     setSalvando(true);
     try {
-      await criarCofre(pin);
-      await config.salvarClinica(c);
-      if (demo) await carregarDemonstracao();
+      // a clínica e a demonstração são gravadas antes de abrir o app, para não aparecer nada pela metade
+      await criarCofre(pin, undefined, async () => {
+        await config.salvarClinica(c);
+        if (demo) await carregarDemonstracao();
+      });
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
       setSalvando(false);

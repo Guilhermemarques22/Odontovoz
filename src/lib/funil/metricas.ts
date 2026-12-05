@@ -83,8 +83,8 @@ export function gerarCsv(orcs: Orcamento[], pacientes: Paciente[]): string {
   const cel = (v: string | number) => {
     const s = String(v);
     // evita que a planilha interprete o texto como fórmula
-    const seguro = /^[=+\-@]/.test(s) ? `'${s}` : s;
-    return /[;"\n]/.test(seguro) ? `"${seguro.replace(/"/g, '""')}"` : seguro;
+    const seguro = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+    return /[;"\n\r]/.test(seguro) ? `"${seguro.replace(/"/g, '""')}"` : seguro;
   };
   const cab = ['Paciente', 'Etapa', 'Criado em', 'Enviado em', 'Aceito em', 'Valor total (R$)', 'Motivo da recusa', 'Procedimentos'];
   const linhas = [...orcs]
