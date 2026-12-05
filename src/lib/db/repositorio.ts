@@ -3,6 +3,7 @@ import { cifrar, decifrar } from '../crypto/cofre';
 import type { Cadencia, Clinica, Consulta, Contato, FotoSorriso, Orcamento, Paciente, PaginaPaciente, ProcedimentoPreco } from '../tipos';
 import { tabelaInicial } from '../catalogo';
 import type { SinonimoUsuario } from '../parser/dicionario';
+import type { MinhaCorrecao } from '../transcricao/correcoes';
 import { db, type Linha } from './banco';
 import { chaveAtual, comEscrita } from './sessao';
 
@@ -121,4 +122,7 @@ export const config = {
   salvarPaginaPaciente: (p: PaginaPaciente) => gravarMeta('faq', p),
   sinonimos: () => lerMeta<SinonimoUsuario[]>('sinonimos', []),
   salvarSinonimos: (s: SinonimoUsuario[]) => gravarMeta('sinonimos', s),
+  /** "Minhas correções" da transcrição: quando ouvir X, escrever Y */
+  correcoes: () => lerMeta<MinhaCorrecao[]>('correcoes', []),
+  salvarCorrecoes: (c: MinhaCorrecao[]) => gravarMeta('correcoes', c),
 };

@@ -30,7 +30,7 @@ interface Caso {
   followups?: number[];
 }
 
-const CASOS: Caso[] = [
+export const CASOS_DEMO: Caso[] = [
   {
     nome: 'Mariana Costa Albuquerque', whatsapp: '11981112233', nascimento: '1988-05-14',
     transcricao: 'Paciente veio com dor ao mastigar do lado esquerdo. Nega alergia. O 36 tem cárie profunda na oclusal e distal, indicar canal no 36 e depois coroa. O 25 com cárie mesial, vamos fazer resina no 25. Profilaxia.',
@@ -85,7 +85,7 @@ export async function carregarDemonstracao() {
   await config.salvarPrecos(precos.length ? precos : tabelaInicial());
 
   const porNome = new Map<string, Paciente>();
-  for (const caso of CASOS) {
+  for (const caso of CASOS_DEMO) {
     let pac = porNome.get(caso.nome);
     if (!pac) {
       pac = { id: crypto.randomUUID(), nome: caso.nome, whatsapp: caso.whatsapp, nascimento: caso.nascimento, responsavel: caso.responsavel, criadoEm: agora - caso.diasAtras * dia - dia };

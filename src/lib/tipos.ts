@@ -124,6 +124,10 @@ export interface Consulta {
   duracaoSeg?: number;
   motor?: 'whisper' | 'navegador' | 'digitado';
   transcricao: string;
+  /** texto como saiu do transcritor, antes das correções automáticas */
+  transcricaoOriginal?: string;
+  /** palavras trocadas pelo app (remédios, siglas, correções do dentista), para conferir */
+  correcoes?: { de: string; para: string; origem: 'minha' | 'vocabulario' }[];
   prontuario: Prontuario;
   odontograma: Odontograma;
   aprovadaEm?: number;

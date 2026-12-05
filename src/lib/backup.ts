@@ -28,7 +28,7 @@ interface ArquivoBackup {
   dados: string;
 }
 
-const META_EXPORTAVEL = ['clinica', 'precos', 'sinonimos', 'modelos', 'cadencia', 'faq'];
+const META_EXPORTAVEL = ['clinica', 'precos', 'sinonimos', 'modelos', 'cadencia', 'faq', 'correcoes'];
 
 /** Casca do arquivo: valida antes de gastar tempo derivando a chave. */
 const EsquemaArquivo = z.object({
