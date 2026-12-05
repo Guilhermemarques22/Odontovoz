@@ -25,6 +25,26 @@ App publicado: **https://guilhermemarques22.github.io/odontovoz/**
 | Backup | Arquivo criptografado com senha própria, para exportar e importar |
 | Demonstração | 5 pacientes e orçamentos em todas as etapas (Ajustes → Segurança e backup) |
 
+## Modelo 2: fechamento de orçamentos
+
+| Tela | O que faz |
+|---|---|
+| **Hoje** | Lista quem acompanhar no dia (1, 3, 7, 14 e 60 dias depois do envio), com mensagem pronta, "Pular", "Já respondeu" e "Não quer contato" |
+| **Funil** | Orçamentos em colunas (Rascunho → Enviado → Em conversa → Aceito → Em tratamento, Recusado, Expirado). Arraste o cartão ou use "Mover para" |
+| **Mensagens** | Por etapa, tom (acolhedor, formal, descontraído) e objeção (achou caro, medo, sem tempo, vai pensar, convênio). Variáveis: `{primeiro_nome}`, `{procedimento_simples}`, `{valor}`, `{parcelas}`, `{clinica}`, `{dentista}`, `{link}`. Opcional: reescrever com a IA local, que é conferida antes de aceitar |
+| **Prévia do sorriso** | Foto do sorriso (com autorização do paciente), clareamento ilustrativo e comparador antes/depois. O aviso "Simulação ilustrativa, não representa garantia de resultado" aparece na tela e fica gravado na imagem |
+| **Página do paciente v2** | "Por que fazer agora" (frases gerais, sem assustar), formas de pagamento lado a lado e perguntas frequentes editáveis |
+| **Resultados** | Taxa de aceite, valor aceito, valor em aberto, ticket médio, dias até aceitar, motivos de recusa, gráfico por mês e exportação CSV |
+| **Reativação** | Orçamentos parados há 60 dias ou mais e pacientes sem consulta há mais de 6 meses |
+
+**Regras de respeito ao paciente (fixas):**
+- No máximo **1 mensagem por dia** para cada paciente, contando o envio do orçamento.
+- Quem pede para parar ("Não quer contato") **sai de todas as listas** e o botão do WhatsApp fica bloqueado para ele.
+- A partir do 7º dia, toda mensagem oferece a saída: "é só responder parar".
+- Nenhuma mensagem usa pressão ("última chance", "só hoje", "não perca"…). Há um teste automático que confere isso.
+- Quem recusou dizendo que foi para outro dentista não recebe reativação.
+- Nada é enviado sozinho: o WhatsApp abre com o texto pronto e o dentista toca em enviar.
+
 ## Como usar no dia a dia
 
 1. Abra o link no celular ou tablet e toque em **"Adicionar à tela inicial"**. Ele vira um app e funciona sem internet.
@@ -71,6 +91,10 @@ npm run build      # gera o site estático na pasta dist/
   - **Rápido (navegador):** quase instantâneo e precisa de internet. A qualidade é boa no Chrome Android e no Safari. A pontuação costuma faltar, mas o leitor foi feito para lidar com isso.
 - **IA local (WebLLM):** download de ~1 GB e ~1,6 a 1,9 GB de memória de vídeo. Exige WebGPU: Chrome ou Edge recentes no computador, Chrome Android em aparelhos mais novos, Safari no iOS 26 ou mais novo. É opcional: sem ela, o leitor automático continua valendo.
 - **Leitor de fala:** entende o jeito mais comum de ditar ("o 36 tem cárie na oclusal, vamos fazer resina"). Frases ambíguas saem marcadas como incertas para o dentista conferir. Ele não deduz procedimentos que não foram falados.
+- **Avisos (notificações):** sem servidor não existe aviso "agendado". O app avisa quando é aberto (ou volta para a tela) e há pacientes para acompanhar, e mostra o número no ícone quando o celular permite. No iPhone, só funciona com o app instalado na tela inicial.
+- **Funil:** o app não sabe sozinho se o paciente leu, respondeu ou pagou. As etapas e os números do painel dependem do dentista tocar em "Respondeu", "Aceitou" ou "Recusou".
+- **Prévia do sorriso:** é uma ilustração. O app acha a boca na foto e clareia a cor dos pixels claros dentro dela. Não mede a cor real dos dentes, não corrige dente torto, quebrado ou faltando, e não prevê o resultado do clareamento. Funciona melhor com foto de frente, boa luz e sorriso mostrando os dentes. Na primeira vez carrega ~15 MB (motor) + ~3,6 MB (modelo do rosto), que já vêm no app; não usa internet de terceiros.
+- **Imagem para o paciente:** vai pelo menu de compartilhar do celular (WhatsApp), não pelo link, porque uma foto não cabe no link sem servidor. No computador, a imagem é baixada para o dentista enviar.
 - **Normas do CFO:** o prontuário precisa ser guardado por um tempo mínimo. Por isso, fazer backup é responsabilidade do dentista.
 
 ## Bibliotecas usadas (todas com licença permissiva)
@@ -87,6 +111,9 @@ npm run build      # gera o site estático na pasta dist/
 | Link compactado | lz-string | MIT |
 | Validação | zod | MIT |
 | Odontograma | **próprio** (SVG, numeração FDI), feito para este projeto | MIT |
+| Funil (arrastar e soltar) | @dnd-kit/core | MIT |
+| Gráficos | recharts | MIT |
+| Leitor de rosto (prévia do sorriso) | @mediapipe/tasks-vision + modelo Face Landmarker | Apache-2.0 |
 
 Não usamos código do DentalPin (licença BSL) nem do Open Dental (GPL). Também não usamos APIs não oficiais de WhatsApp: só links `wa.me`. A pasta `src/lib/whatsapp/` já tem a interface pronta para a API oficial da Meta no futuro.
 
@@ -104,6 +131,8 @@ src/
     ia-local/     WebLLM (opcional) + validação com zod
     orcamento/    cálculo, PDF e link público
     whatsapp/     links wa.me e interface para a API oficial
+    funil/        cadência, mensagens, métricas e ações do Modelo 2
+    sorriso/      clareamento ilustrativo e leitor de rosto (MediaPipe)
     demo/         dados de demonstração
   publico/        página do orçamento para o paciente (leve, sem IA)
 e2e/              testes de ponta a ponta (Playwright)
