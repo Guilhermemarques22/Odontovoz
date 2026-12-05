@@ -40,9 +40,18 @@ export function Gravacao() {
   const carregamento = useRef<Promise<void> | null>(null);
   const modelo = dados?.cli?.modeloWhisper ?? 'base';
 
+  const motorEscolhido = useRef(false);
   useEffect(() => {
-    if (dados?.cli) setMotor(dados.cli.motorTranscricao === 'navegador' && reconhecimentoSuportado() ? 'navegador' : 'whisper');
+    // aplica o modo padrão só uma vez e só se o dentista ainda não escolheu outro
+    if (dados?.cli && !motorEscolhido.current) {
+      motorEscolhido.current = true;
+      setMotor(dados.cli.motorTranscricao === 'navegador' && reconhecimentoSuportado() ? 'navegador' : 'whisper');
+    }
   }, [dados?.cli]);
+  const escolherMotor = (m: Motor) => {
+    motorEscolhido.current = true;
+    setMotor(m);
+  };
   useEffect(() => {
     void modeloEmCache(modelo).then(setEmCache);
   }, [modelo]);
@@ -253,9 +262,9 @@ export function Gravacao() {
         <section>
           <h2 className="mb-2 font-semibold">3. Como transcrever</h2>
           <div className="grid gap-2 sm:grid-cols-3">
-            <OpcaoMotor ativo={motor === 'whisper'} aoEscolher={() => setMotor('whisper')} Icone={Lock} titulo="Privado (no aparelho)" texto={emCache ? 'Modelo já baixado. O áudio não sai daqui.' : `Baixa o modelo uma vez (${MODELOS_WHISPER[modelo].tamanho}). O áudio não sai daqui.`} />
-            <OpcaoMotor ativo={motor === 'navegador'} aoEscolher={() => setMotor('navegador')} Icone={Zap} titulo="Rápido (navegador)" texto={reconhecimentoSuportado() ? 'Texto em tempo real. Precisa de internet.' : 'Não disponível neste navegador.'} desativado={!reconhecimentoSuportado()} />
-            <OpcaoMotor ativo={motor === 'digitado'} aoEscolher={() => setMotor('digitado')} Icone={Keyboard} titulo="Digitar ou colar" texto="Sem microfone: escreva ou cole o texto." />
+            <OpcaoMotor ativo={motor === 'whisper'} aoEscolher={() => escolherMotor('whisper')} Icone={Lock} titulo="Privado (no aparelho)" texto={emCache ? 'Modelo já baixado. O áudio não sai daqui.' : `Baixa o modelo uma vez (${MODELOS_WHISPER[modelo].tamanho}). O áudio não sai daqui.`} />
+            <OpcaoMotor ativo={motor === 'navegador'} aoEscolher={() => escolherMotor('navegador')} Icone={Zap} titulo="Rápido (navegador)" texto={reconhecimentoSuportado() ? 'Texto em tempo real. Precisa de internet.' : 'Não disponível neste navegador.'} desativado={!reconhecimentoSuportado()} />
+            <OpcaoMotor ativo={motor === 'digitado'} aoEscolher={() => escolherMotor('digitado')} Icone={Keyboard} titulo="Digitar ou colar" texto="Sem microfone: escreva ou cole o texto." />
           </div>
           {motor === 'navegador' && (
             <Aviso tipo="incerto" className="mt-2">

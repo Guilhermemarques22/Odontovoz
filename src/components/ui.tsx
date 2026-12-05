@@ -144,6 +144,7 @@ export function Cabecalho({ titulo, subtitulo, acao, voltar }: { titulo: string;
 
 export function Modal({ aberto, aoFechar, titulo, children, rodape }: { aberto: boolean; aoFechar: () => void; titulo: string; children: ReactNode; rodape?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const idTitulo = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -155,12 +156,13 @@ export function Modal({ aberto, aoFechar, titulo, children, rodape }: { aberto: 
       ref={ref}
       onClose={aoFechar}
       onCancel={aoFechar}
+      aria-labelledby={idTitulo}
       className="m-auto w-[min(34rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-2rem)] rounded-3xl border border-linha bg-white p-0 text-tinta shadow-2xl"
     >
       {aberto && (
         <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
           <div className="flex items-center justify-between border-b border-linha px-5 py-4">
-            <h2 className="text-lg font-semibold">{titulo}</h2>
+            <h2 id={idTitulo} className="text-lg font-semibold">{titulo}</h2>
             <button onClick={aoFechar} className="rounded-full p-2 hover:bg-petroleo-50" aria-label="Fechar">
               <X className="size-5" />
             </button>

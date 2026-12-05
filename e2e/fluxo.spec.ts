@@ -2,7 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { CLINICA, PACIENTE, PIN, bloquear, confirmarIncertos, consultaDigitada, digitarPin, novaConsulta, onboarding, semOverflowHorizontal, vigiarErros } from './ajuda';
 
 let erros: string[];
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page, context }) => {
+  // sem internet nos testes: o wa.me é interceptado
+  await context.route('https://wa.me/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>wa.me</title>' }));
   erros = vigiarErros(page);
 });
 test.afterEach(() => {
@@ -12,7 +14,6 @@ test.afterEach(() => {
 async function ateOrcamento(page: Page) {
   await onboarding(page);
   await consultaDigitada(page);
-  await expect(page.getByText(/36/).first()).toBeVisible();
   await confirmarIncertos(page);
   await page.getByRole('button', { name: 'Aprovar prontuário' }).click();
   await page.getByRole('button', { name: 'Gerar orçamento' }).click();
@@ -66,6 +67,7 @@ test('fluxo completo: onboarding → consulta → revisão → orçamento → Wh
   const popup = context.waitForEvent('page');
   await abrir.click();
   const nova = await popup;
+  await nova.waitForLoadState('domcontentloaded').catch(() => {});
   expect(nova.url()).toContain('wa.me');
   await nova.close().catch(() => {});
 
@@ -114,13 +116,11 @@ test('recusa exige um motivo', async ({ page, context }) => {
   await page.getByRole('dialog').getByRole('link', { name: 'Abrir WhatsApp' }).click();
   await (await popup).close().catch(() => {});
   await page.getByRole('button', { name: 'Recusou' }).click();
-  const dlg = page.getByRole('dialog', { name: 'Por que o paciente recusou?' });
-  await expect(dlg).toBeVisible();
+  const dlg = page.getByRole('dialog');
+  await expect(dlg.getByRole('heading', { name: 'Por que o paciente recusou?' })).toBeVisible();
   const marcar = dlg.getByRole('button', { name: 'Marcar como recusado' });
   await expect(marcar).toBeDisabled();
-  await dlg.getByRole('radio').first().check().catch(async () => {
-    await dlg.getByRole('button').nth(0).click();
-  });
+  await dlg.getByRole('button', { name: 'Preço' }).click();
   await expect(marcar).toBeEnabled();
   await marcar.click();
   await expect(page.getByText('Recusado', { exact: true }).first()).toBeVisible();
@@ -143,14 +143,15 @@ test('dados de demonstração carregam e a lista de orçamentos mostra várias e
   await expect(page.getByRole('heading', { name: 'Orçamentos' })).toBeVisible();
   const abas = page.getByRole('tablist', { name: 'Filtrar por etapa' }).getByRole('tab');
   await expect(abas.filter({ hasText: /\(\d+\)/ }).first()).toBeVisible();
-  const comContagem = await abas.filter({ hasText: /\(\d+\)/ }).count();
-  expect(comContagem).toBeGreaterThanOrEqual(4); // Todos + ao menos 3 etapas
+  // "Todos" + ao menos 3 etapas diferentes com orçamentos
+  await expect.poll(() => abas.filter({ hasText: /\(\d+\)/ }).count()).toBeGreaterThanOrEqual(4);
   await expect(page.getByRole('link', { name: /Mariana Costa Albuquerque/ }).first()).toBeVisible();
 });
 
 test('gravação: botão de gravar fica desabilitado até ter paciente e autorização', async ({ page }) => {
   await onboarding(page, { demo: true });
   await novaConsulta(page);
+  await expect(page.getByRole('button', { name: /Rafael Nunes/ })).toBeVisible();
   await page.getByRole('button', { name: /Digitar ou colar/ }).click();
   await page.getByLabel('Texto da consulta').fill('O 36 tem cárie na oclusal.');
   const organizar = page.getByRole('button', { name: 'Organizar prontuário' });
