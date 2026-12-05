@@ -1,0 +1,80 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+
+  --color-petroleo-50: #eef8f8;
+  --color-petroleo-100: #d3eeed;
+  --color-petroleo-200: #a8dcdb;
+  --color-petroleo-300: #73c2c1;
+  --color-petroleo-400: #3f9fa1;
+  --color-petroleo-500: #248489;
+  --color-petroleo-600: #186c72;
+  --color-petroleo-700: #0f5c63;
+  --color-petroleo-800: #0d4a50;
+  --color-petroleo-900: #0b3a3f;
+
+  --color-papel: #f6f9f9;
+  --color-tinta: #13282b;
+  --color-suave: #5b7275;
+  --color-linha: #dbe6e6;
+
+  --color-incerto: #fff4d6;
+  --color-incerto-borda: #e3a92b;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+}
+
+body {
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-petroleo-400);
+  outline-offset: 2px;
+}
+
+.titulo-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* barra inferior não cobre o conteúdo no celular */
+.pb-seguro {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+@media print {
+  .nao-imprimir {
+    display: none !important;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(11 58 63 / 0.45);
+}
+
+@keyframes pulso {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(220 38 38 / 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 18px rgb(220 38 38 / 0);
+  }
+}
+.gravando {
+  animation: pulso 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gravando {
+    animation: none;
+  }
+}

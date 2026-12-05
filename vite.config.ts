@@ -18,6 +18,10 @@ export default defineConfig({
         app: resolve(import.meta.dirname, 'index.html'),
         publico: resolve(import.meta.dirname, 'o/index.html'),
       },
+      output: {
+        // nomes previsíveis para deixar a IA local fora do pré-cache do app
+        chunkFileNames: (c) => (c.moduleIds.some((m) => m.includes('@mlc-ai/web-llm')) ? 'assets/ia-local-[hash].js' : 'assets/[name]-[hash].js'),
+      },
     },
   },
   plugins: [
@@ -44,8 +48,18 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-        navigateFallbackDenylist: [/^.*\/o\//],
+        globIgnores: ['**/ia-local-*.js', '**/llm.worker-*.js', '**/*.wasm'],
+        // a IA local (WebLLM) e o motor do Whisper são grandes e opcionais: ficam fora do pré-cache
+        // e entram no cache só quando o dentista usa pela primeira vez.
+        maximumFileSizeToCacheInBytes: 2.5 * 1024 * 1024,
+        navigateFallbackDenylist: [/\/o\//],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/.+\.(wasm|js)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'odontovoz-motores', expiration: { maxEntries: 20 } },
+          },
+        ],
       },
     }),
   ],
