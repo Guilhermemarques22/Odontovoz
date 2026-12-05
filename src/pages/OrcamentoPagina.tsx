@@ -6,7 +6,7 @@ import { ModalMotivoRecusa } from '@/components/MotivoRecusa';
 import { ModalMensagem } from '@/components/ModalMensagem';
 import { registrarContato } from '@/lib/funil/acoes';
 import { useCarregar } from '@/hooks/useCarregar';
-import { config, orcamentos, pacientes } from '@/lib/db/repositorio';
+import { config, contatos, fotos, orcamentos, pacientes } from '@/lib/db/repositorio';
 import { calcularTotais, descreverDente, formatarData, formatarReais, lerReais, validadeAte } from '@/lib/orcamento/calculo';
 import { montarDadosPublicos, primeiroNome, urlPublica } from '@/lib/orcamento/link';
 import { linkWhatsApp, preencherModelo } from '@/lib/whatsapp/whatsapp';
@@ -107,6 +107,17 @@ export function OrcamentoPagina() {
               <Smile className="size-4" /> Simular clareamento
             </Botao>
           </div>
+          {o.etapa === 'expirado' && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-incerto/60 p-3 text-sm">
+              <span className="flex-1">A validade deste orçamento terminou. Para reabrir, renove a validade (conta de novo a partir de hoje).</span>
+              <Botao variante="secundario" tamanho="sm" onClick={() => etapa('enviado')}>
+                Renovar validade
+              </Botao>
+            </div>
+          )}
+          {o.etapa === 'conversa' && Date.now() > validadeAte(o) && (
+            <p className="mt-2 text-sm text-suave">A validade passou ({formatarData(validadeAte(o))}). Se combinar novos valores ou prazo, ajuste e reenvie.</p>
+          )}
           {o.motivoRecusa && <p className="mt-2 text-sm text-suave">Motivo da recusa: {ROTULO_MOTIVO[o.motivoRecusa]}{o.motivoRecusaTexto ? ` — ${o.motivoRecusaTexto}` : ''}</p>}
         </Cartao>
       )}
@@ -191,7 +202,8 @@ export function OrcamentoPagina() {
 
       {enviar && <ModalEnviar o={o} pagina={dados.pagina} aoFechar={() => setEnviar(false)} aoEnviado={() => {
             void registrarContato({ pacienteId: p.id, orcamentoId: o.id, tipo: 'envio', feito: Date.now() });
-            if (o.etapa === 'rascunho') etapa('enviado');
+            // rascunho vira enviado; vencido ou recusado reenviado ganha validade nova
+            if (o.etapa === 'rascunho' || o.etapa === 'expirado' || o.etapa === 'recusado') etapa('enviado');
           }} precos={dados.precos} p={p} cli={cli} />}
       {mensagem && (
         <ModalMensagem
@@ -229,7 +241,13 @@ export function OrcamentoPagina() {
           ))}
         </div>
       </Modal>
-      <Botao variante="fantasma" className="self-start text-red-700" onClick={async () => confirm('Excluir este orçamento?') && (await orcamentos.excluir(o.id), nav(-1))}>
+      <Botao variante="fantasma" className="self-start text-red-700" onClick={async () => {
+          if (!confirm('Excluir este orçamento? As mensagens registradas e as simulações de sorriso ligadas a ele também serão apagadas.')) return;
+          for (const c of await contatos.onde('orcamentoId', o.id)) await contatos.excluir(c.id);
+          for (const f of await fotos.onde('pacienteId', o.pacienteId)) if (f.orcamentoId === o.id) await fotos.excluir(f.id);
+          await orcamentos.excluir(o.id);
+          nav(-1);
+        }}>
         <Trash2 className="size-4" /> Excluir orçamento
       </Botao>
     </div>

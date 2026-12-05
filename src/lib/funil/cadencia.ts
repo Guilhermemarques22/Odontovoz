@@ -73,10 +73,15 @@ export function followupsDeHoje(
     else if (o.etapa === 'recusado' && o.motivoRecusa && RECUSA_REATIVAVEL.includes(o.motivoRecusa)) permitidos = dias.filter((d) => d >= 60);
     else continue;
 
-    const n = diasEntre(o.enviadoEm, agora);
+    // recusado conta a partir da recusa; os demais, a partir do envio
+    const base = o.etapa === 'recusado' ? dataDaEtapa(o, 'recusado') : o.enviadoEm;
+    const n = diasEntre(base, agora);
     const ultimo = dias[dias.length - 1] ?? 0;
     if (n > ultimo + 30) continue; // muito antigo: vai para a lista de reativação
-    const feitos = contatos.filter((c) => c.orcamentoId === o.id && c.tipo === 'followup').map((c) => c.dia ?? 0);
+    // mensagens já feitas depois da data-base (acompanhamento ou reativação) contam como passos cumpridos
+    const feitos = contatos
+      .filter((c) => c.orcamentoId === o.id && (c.tipo === 'followup' || c.tipo === 'reativacao') && c.quando >= inicioDoDia(base))
+      .map((c) => c.dia ?? diasEntre(base, c.quando));
     const maiorFeito = Math.max(0, ...feitos);
     // o passo mais recente que já chegou e ainda não foi feito (os anteriores, se ficaram para trás, são pulados)
     const devidos = permitidos.filter((d) => d <= n && d > maiorFeito);
@@ -90,7 +95,7 @@ export function followupsDeHoje(
       paciente: p,
       dia,
       estagio: ESTAGIOS_CADENCIA.includes(estagio) ? estagio : 'd7', // dias personalizados usam o texto do 7º dia
-      diasDesdeEnvio: n,
+      diasDesdeEnvio: diasEntre(o.enviadoEm, agora),
       atraso: n - dia,
       vencido,
       valor: calcularTotais(o).total,
@@ -100,6 +105,12 @@ export function followupsDeHoje(
   }
   const pendentes = [...porPaciente.values()].sort((a, b) => b.atraso - a.atraso || b.valor - a.valor);
   return { pendentes, contatadosHoje: bloqueadosHoje.size };
+}
+
+/** Quando o orçamento entrou nesta etapa pela última vez. */
+export function dataDaEtapa(o: Orcamento, etapa: Orcamento['etapa']): number {
+  for (let i = o.historico.length - 1; i >= 0; i--) if (o.historico[i].etapa === etapa) return o.historico[i].em;
+  return o.atualizadoEm;
 }
 
 export interface CandidatoReativacao {
@@ -148,7 +159,10 @@ export function candidatosReativacao(
   return r.sort((a, b) => b.valor - a.valor || b.diasSemContato - a.diasSemContato);
 }
 
-/** Orçamentos enviados ou em conversa cuja validade já passou. */
+/**
+ * Orçamentos enviados, sem resposta, cuja validade já passou.
+ * Quem está "em conversa" não vence sozinho: o dentista decide (a tela mostra que a validade passou).
+ */
 export function orcamentosVencidos(orcamentos: Orcamento[], agora = Date.now()): Orcamento[] {
-  return orcamentos.filter((o) => (o.etapa === 'enviado' || o.etapa === 'conversa') && o.enviadoEm && agora > validadeAte(o));
+  return orcamentos.filter((o) => o.etapa === 'enviado' && o.enviadoEm && agora > validadeAte(o));
 }

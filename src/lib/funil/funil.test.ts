@@ -4,6 +4,7 @@ import { PRESSAO, ROTULO_OBJECAO, gerarMensagem, temPressao, textoPadrao, valida
 import { calcularMetricas, gerarCsv } from './metricas';
 import type { Cadencia, Consulta, Contato, Orcamento, Paciente, Tom } from '../tipos';
 import type { Estagio } from './cadencia';
+import { mudarEtapa } from './etapas';
 
 const DIA = 86_400_000;
 const AGORA = new Date('2026-06-15T10:00:00').getTime();
@@ -85,6 +86,28 @@ describe('cadência de follow-up', () => {
     expect(orcamentosVencidos([orc('o1', 'a', 20), orc('o2', 'a', 2)], AGORA).map((o) => o.id)).toEqual(['o1']);
   });
 
+  it('recusa conta os 60 dias a partir da data da recusa', () => {
+    // enviado há 70 dias, recusado há 30: ainda não é hora
+    const o = orc('o1', 'a', 70, { etapa: 'recusado', motivoRecusa: 'preco', historico: [{ etapa: 'recusado', em: AGORA - 30 * DIA }] });
+    expect(followupsDeHoje([o], [pac('a')], [], CAD, AGORA).pendentes).toHaveLength(0);
+    const o2 = { ...o, historico: [{ etapa: 'recusado' as const, em: AGORA - 61 * DIA }] };
+    expect(followupsDeHoje([o2], [pac('a')], [], CAD, AGORA).pendentes[0].dia).toBe(60);
+    // uma reativação já feita depois da recusa conta como passo cumprido
+    const reat = contato('a', AGORA - 1 * DIA - 3600_000, { orcamentoId: 'o1', tipo: 'reativacao' });
+    expect(followupsDeHoje([o2], [pac('a')], [reat], CAD, AGORA).pendentes).toHaveLength(0);
+  });
+
+  it('em conversa não vence sozinho; reenviar renova a validade e recomeça a cadência', () => {
+    expect(orcamentosVencidos([orc('o1', 'a', 20, { etapa: 'conversa' })], AGORA)).toHaveLength(0);
+    const vencido = orc('o1', 'a', 40, { etapa: 'expirado' });
+    const renovado = mudarEtapa(vencido, 'enviado', undefined, AGORA);
+    expect(renovado.enviadoEm).toBe(AGORA);
+    expect(orcamentosVencidos([renovado], AGORA + 2 * DIA)).toHaveLength(0);
+    // passos feitos antes da renovação não contam mais
+    const antigo = contato('a', AGORA - 30 * DIA, { orcamentoId: 'o1', dia: 7 });
+    expect(followupsDeHoje([renovado], [pac('a')], [antigo], CAD, AGORA + 1 * DIA).pendentes[0].dia).toBe(1);
+  });
+
   it('cadência desligada não sugere nada', () => {
     expect(followupsDeHoje([orc('o1', 'a', 3)], [pac('a')], [], { ativa: false, dias: [3] }, AGORA).pendentes).toHaveLength(0);
   });
@@ -140,12 +163,14 @@ describe('mensagens', () => {
     expect(temPressao('a rotina é corrida')).toBeUndefined();
   });
 
-  it('a partir do 7º dia sempre oferece "parar"', () => {
-    for (const tom of tons) for (const estagio of ['d7', 'd14', 'd60', 'expirado', 'reativacao', 'revisao'] as Estagio[]) expect(textoPadrao({ estagio }, tom)).toMatch(/parar/);
+  it('todo acompanhamento oferece "parar"', () => {
+    for (const tom of tons) for (const estagio of ['d1', 'd3', 'd7', 'd14', 'd60', 'expirado', 'reativacao', 'revisao'] as Estagio[]) expect(textoPadrao({ estagio }, tom)).toMatch(/parar/);
   });
 
   it('usa a versão personalizada do dentista', () => {
-    expect(gerarMensagem({ estagio: 'd3' }, 'acolhedor', v, { d3: 'Oi {primeiro_nome}, {valor}' })).toBe('Oi Mariana, R$ 500,00');
+    expect(gerarMensagem({ estagio: 'd3' }, 'acolhedor', v, { d3: 'Oi {primeiro_nome}, {valor}. Responda parar se quiser.' })).toBe('Oi Mariana, R$ 500,00. Responda parar se quiser.');
+    // personalizada sem a saída fácil: o app acrescenta
+    expect(gerarMensagem({ estagio: 'd3' }, 'acolhedor', v, { d3: 'Oi {primeiro_nome}' })).toMatch(/^Oi Mariana\n\n.*parar/s);
     expect(gerarMensagem({ objecao: 'preco' }, 'formal', v)).toContain('5x de R$ 100,00');
   });
 
@@ -156,6 +181,10 @@ describe('mensagens', () => {
     expect(validarReescrita(orig, orig + ' Desconto de 30% só esta semana.').ok).toBe(false);
     expect(validarReescrita(orig, orig.replace(/parar/g, 'sair')).ok).toBe(false);
     expect(validarReescrita(orig, orig + ' Não perca!').ok).toBe(false);
+    expect(validarReescrita(orig, orig + ' Aproveite a condição especial com desconto.').ok).toBe(false);
+    expect(validarReescrita(orig, orig + ' Resultado garantido.').ok).toBe(false);
+    expect(validarReescrita(orig, orig.replace(/parar/g, 'pararmos')).ok).toBe(false); // "parar" como palavra inteira
+    expect(validarReescrita(orig, orig.replaceAll(v.primeiro_nome, 'Olá'), [v.primeiro_nome]).ok).toBe(false);
   });
 });
 
