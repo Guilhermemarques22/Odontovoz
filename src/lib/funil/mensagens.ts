@@ -3,7 +3,7 @@
  *
  * Princípios (testados em mensagens.test.ts):
  * - nada de pressão, urgência falsa ou "última chance";
- * - a partir do 7º dia, toda mensagem oferece uma saída fácil ("parar");
+ * - toda mensagem de acompanhamento oferece uma saída fácil ("parar");
  * - nenhuma mensagem fala de diagnóstico: só retoma o que o dentista já explicou.
  */
 import type { MotivoRecusa, Tom } from '../tipos';
@@ -85,7 +85,7 @@ const CORPO: Record<Estagio, string> = {
   aceito: 'Que bom que vamos seguir com o tratamento! Me diga o melhor dia e horário para você e eu já reservo.',
 };
 
-const COM_SAIDA = new Set<Estagio>(['d7', 'd14', 'd60', 'expirado', 'reativacao', 'revisao']);
+const COM_SAIDA = new Set<Estagio>(['d1', 'd3', 'd7', 'd14', 'd60', 'expirado', 'reativacao', 'revisao']);
 
 const RESPOSTA_OBJECAO: Record<Objecao, string> = {
   preco:
@@ -130,7 +130,9 @@ export function gerarMensagem(
   personalizados: Record<string, string> = {},
 ): string {
   const chave = 'objecao' in alvo ? `objecao_${alvo.objecao}` : alvo.estagio;
-  const modelo = personalizados[chave]?.trim() || textoPadrao(alvo, tom);
+  let modelo = personalizados[chave]?.trim() || textoPadrao(alvo, tom);
+  // texto personalizado antigo sem a saída fácil: o app acrescenta
+  if ('estagio' in alvo && COM_SAIDA.has(alvo.estagio) && !/(?<!\p{L})parar(?!\p{L})/iu.test(modelo)) modelo = `${modelo}\n\n${SAIDA[tom]}`;
   return preencher(modelo, v);
 }
 
@@ -155,19 +157,27 @@ export const PRESSAO = [
   'agora ou nunca',
   'piorar',
   'perder o dente',
+  'aproveite',
+  'vagas limitadas',
+  'oferta',
 ];
+
+/** Palavras que a IA não pode acrescentar (só ficam se o dentista já tinha escrito). */
+export const PROIBIDO_ACRESCENTAR = ['desconto', 'grátis', 'gratis', 'garantia', 'garantido', 'garantimos', 'infecção', 'infeccao', 'grave', 'risco', 'dor', 'perder', 'cura', 'definitivo'];
+
+const palavra = (p: string) => new RegExp(`(?<!\\p{L})${p}(?!\\p{L})`, 'iu');
 
 export function temPressao(texto: string): string | undefined {
   const t = texto.toLowerCase();
   // palavra inteira: "corra" não pode bater em "corrida"
-  return PRESSAO.find((p) => new RegExp(`(?<!\\p{L})${p}(?!\\p{L})`, 'u').test(t));
+  return PRESSAO.find((p) => palavra(p).test(t));
 }
 
 /**
  * Confere o texto reescrito pela IA local antes de aceitar:
  * não pode inventar números (preço, prazo), perder o link, tirar a saída ("parar") nem pressionar.
  */
-export function validarReescrita(original: string, nova: string): { ok: true } | { ok: false; motivo: string } {
+export function validarReescrita(original: string, nova: string, manter: string[] = []): { ok: true } | { ok: false; motivo: string } {
   const t = nova.trim();
   if (t.length < 20) return { ok: false, motivo: 'a resposta veio vazia' };
   if (t.length > Math.max(700, original.length * 1.6)) return { ok: false, motivo: 'a mensagem ficou longa demais' };
@@ -177,9 +187,13 @@ export function validarReescrita(original: string, nova: string): { ok: true } |
   const numsOriginal = new Set(semUrl(original).match(/\d+(?:[.,]\d+)*/g) ?? []);
   const novos = (semUrl(t).match(/\d+(?:[.,]\d+)*/g) ?? []).filter((n) => !numsOriginal.has(n));
   if (novos.length) return { ok: false, motivo: `a IA colocou números que não estavam no texto (${novos.join(', ')})` };
-  if (/parar/i.test(original) && !/parar/i.test(t)) return { ok: false, motivo: 'a IA tirou a opção de "parar"' };
+  if (palavra('parar').test(original) && !palavra('parar').test(t)) return { ok: false, motivo: 'a IA tirou a opção de "parar"' };
   const p = temPressao(t);
-  if (p && !temPressao(original)) return { ok: false, motivo: `a IA usou uma expressão de pressão ("${p}")` };
+  if (p) return { ok: false, motivo: `a IA usou uma expressão de pressão ("${p}")` };
+  const extra = PROIBIDO_ACRESCENTAR.find((w) => palavra(w).test(t) && !palavra(w).test(original));
+  if (extra) return { ok: false, motivo: `a IA acrescentou “${extra}”, que não estava no texto` };
+  const sumiu = manter.find((n) => n.trim() && original.includes(n) && !t.includes(n));
+  if (sumiu) return { ok: false, motivo: `a IA tirou “${sumiu}” do texto` };
   return { ok: true };
 }
 

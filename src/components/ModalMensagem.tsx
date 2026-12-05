@@ -52,6 +52,7 @@ export function ModalMensagem({
   const [ia, setIa] = useState(false);
   const [iaMsg, setIaMsg] = useState('');
   const [iaRodando, setIaRodando] = useState(false);
+  const [respondeuHoje, setRespondeuHoje] = useState(false);
 
   useEffect(() => {
     void webgpuDisponivel().then((r) => setIa(r.ok));
@@ -64,18 +65,23 @@ export function ModalMensagem({
     [orcamento, cli, dados, paciente],
   );
 
-  // gera o texto quando muda o tom ou a objeção (substitui o que estava escrito)
+  // gera o texto na primeira carga e quando a pessoa troca o tom ou a objeção.
+  // Outras gravações no banco (que recarregam `dados`) não apagam o que foi editado.
+  const carregou = !!dados;
   useEffect(() => {
     if (!cli || !dados) return;
     const v = variaveisDo(paciente, cli, orcamento, link);
     setTexto(gerarMensagem(objecao ? { objecao } : { estagio }, tomAtual, v, dados.modelos));
     setAnterior(null);
     setIaMsg('');
-  }, [cli, dados, paciente, orcamento, link, estagio, objecao, tomAtual]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carregou, estagio, objecao, tomAtual]);
 
   if (!cli || !dados) return null;
-  const ehResposta = tipo === 'resposta' || !!objecao;
-  const jaHoje = !ehResposta && contatadoHoje(paciente.id, dados.cs);
+  const contatadoHojeJa = contatadoHoje(paciente.id, dados.cs);
+  // responder a uma mensagem do paciente não conta no limite diário, mas só se o dentista confirmar que ele escreveu
+  const ehResposta = tipo === 'resposta' || (!!objecao && (respondeuHoje || !contatadoHojeJa));
+  const jaHoje = !ehResposta && contatadoHojeJa;
   const semWhats = paciente.whatsapp.replace(/\D/g, '').length < 10;
   const bloqueado = !!paciente.naoContatar || jaHoje || semWhats;
 
@@ -84,7 +90,7 @@ export function ModalMensagem({
     setIaMsg('Preparando a IA local…');
     try {
       const nova = await gerarTexto(SISTEMA_REESCREVER(tomAtual), texto, (t, f) => setIaMsg(`${t} (${Math.round(f * 100)}%)`));
-      const ok = validarReescrita(texto, nova);
+      const ok = validarReescrita(texto, nova, [primeiroNome(paciente.nome), cli!.nome, cli!.dentista]);
       if (!ok.ok) setIaMsg(`Não usei a sugestão da IA porque ${ok.motivo}. O texto original foi mantido.`);
       else {
         setAnterior(texto);
@@ -136,7 +142,15 @@ export function ModalMensagem({
       <div className="flex flex-col gap-3">
         {paciente.naoContatar && <Aviso tipo="alerta">{primeiroNome(paciente.nome)} pediu para não receber mais mensagens. O envio está bloqueado.</Aviso>}
         {jaHoje && !paciente.naoContatar && (
-          <Aviso tipo="incerto">Você já mandou uma mensagem para {primeiroNome(paciente.nome)} hoje. Para não incomodar, o app libera de novo amanhã. (Se o paciente te respondeu, escolha a objeção abaixo para responder.)</Aviso>
+          <Aviso tipo="incerto">Você já mandou uma mensagem para {primeiroNome(paciente.nome)} hoje. Para não incomodar, o app libera de novo amanhã. (Se o paciente te escreveu, escolha a dúvida dele abaixo e confirme que ele mandou mensagem.)</Aviso>
+        )}
+        {objecao && contatadoHojeJa && !paciente.naoContatar && (
+          <label className="flex min-h-11 items-start gap-3 rounded-xl border border-linha p-3 text-sm">
+            <input type="checkbox" className="mt-0.5 size-5 accent-petroleo-700" checked={respondeuHoje} onChange={(e) => setRespondeuHoje(e.target.checked)} />
+            <span>
+              <strong>{primeiroNome(paciente.nome)} me mandou mensagem</strong> e eu estou respondendo. (Sem isso, o limite de 1 mensagem por dia continua valendo.)
+            </span>
+          </label>
         )}
         {semWhats && <Aviso tipo="incerto">O paciente não tem WhatsApp cadastrado. Você pode copiar o texto.</Aviso>}
 

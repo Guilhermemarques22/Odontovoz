@@ -106,7 +106,7 @@ const ALVOS: { chave: Alvo; rotulo: string }[] = [
   ...(['d1', 'd3', 'd7', 'd14', 'd60', 'expirado', 'reativacao', 'revisao', 'aceito'] as Estagio[]).map((e) => ({ chave: e as Alvo, rotulo: ROTULO_ESTAGIO[e] })),
   ...(Object.keys(ROTULO_OBJECAO) as Objecao[]).map((o) => ({ chave: `objecao_${o}` as Alvo, rotulo: `Resposta: ${ROTULO_OBJECAO[o]}` })),
 ];
-const PRECISA_SAIDA = new Set<Alvo>(['d7', 'd14', 'd60', 'expirado', 'reativacao', 'revisao']);
+const PRECISA_SAIDA = new Set<Alvo>(['d1', 'd3', 'd7', 'd14', 'd60', 'expirado', 'reativacao', 'revisao']);
 
 /** Edição das mensagens de acompanhamento (o texto padrão muda com o tom da clínica). */
 export function CartaoModelosFollowup({ tom }: { tom: Tom }) {
@@ -115,14 +115,18 @@ export function CartaoModelosFollowup({ tom }: { tom: Tom }) {
   const [texto, setTexto] = useState('');
   const [salvo, setSalvo] = useState(0);
   const padrao = alvo.startsWith('objecao_') ? textoPadrao({ objecao: alvo.slice(8) as Objecao }, tom) : textoPadrao({ estagio: alvo as Estagio }, tom);
+  // recarrega o texto só ao trocar de mensagem/tom ou na primeira carga; qualquer outra
+  // gravação no banco (que recarrega `dados`) não pode apagar o que a pessoa está digitando
+  const carregou = !!dados;
   useEffect(() => {
     if (dados) setTexto(dados[alvo] ?? padrao);
     setSalvo(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [alvo, dados, tom]);
+  }, [alvo, carregou, tom]);
   if (!dados) return null;
   const pressao = temPressao(texto);
   const personalizado = !!dados[alvo];
+  const semSaida = PRECISA_SAIDA.has(alvo) && !/(?<!\p{L})parar(?!\p{L})/iu.test(texto);
 
   return (
     <Cartao className="flex flex-col gap-4 p-5">
@@ -148,10 +152,11 @@ export function CartaoModelosFollowup({ tom }: { tom: Tom }) {
           </code>
         ))}
       </p>
-      {pressao && <Aviso tipo="alerta">O texto tem “{pressao}”, que soa como pressão. Prefira um convite sem pressa.</Aviso>}
-      {PRECISA_SAIDA.has(alvo) && !/parar/i.test(texto) && <Aviso tipo="incerto">Ofereça uma saída fácil, por exemplo: “Se preferir não receber mais mensagens, é só responder parar”.</Aviso>}
+      {pressao && <Aviso tipo="alerta">O texto tem “{pressao}”, que soa como pressão. Tire essa expressão para poder salvar.</Aviso>}
+      {semSaida && <Aviso tipo="alerta">Falta a saída fácil. Inclua, por exemplo: “Se preferir não receber mais mensagens, é só responder parar”.</Aviso>}
       <div className="flex flex-wrap items-center gap-3">
         <Botao
+          disabled={!!pressao || semSaida}
           onClick={async () => {
             const novo = { ...dados };
             if (texto.trim() && texto.trim() !== padrao.trim()) novo[alvo] = texto;
